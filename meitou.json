@@ -1,0 +1,10 @@
+{
+  "id": "QuestLog",
+  "apiVersion": 6,
+  "version": "2.6.2",
+  "assemblies": [
+    "QuestLog.dll"
+  ],
+  "entry": "QuestLog.QuestLogMod",
+  "gameVersion": ">=0.27.0"
+}

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MyGUI type="Layout" version="3.2.0">
+    <Widget type="TabItem" skin="" position_real="0 0.0501433 1 0.948424" name="QuestsTab">
+        <Property key="Caption" value="QUESTS"/>
+        <Property key="Visible" value="false"/>
+        <Widget type="Button" skin="Kenshi_TickButton1" position_real="0.012 0.015 0.14 0.06" name="QuestJournal">
+            <Property key="Caption" value="JOURNAL"/>
+        </Widget>
+        <Widget type="Button" skin="Kenshi_TickButton1" position_real="0.157 0.015 0.21 0.06" name="QuestDiscover">
+            <Property key="Caption" value="ENCYCLOPEDIA"/>
+        </Widget>
+        <Widget type="Button" skin="Kenshi_TickButton1" position_real="0.373 0.015 0.15 0.06" name="QuestCompleted">
+            <Property key="Caption" value="HISTORY"/>
+        </Widget>
+        <Widget type="ImageBox" skin="ImageBox" position_real="0.012 0.10 0.36 0.88" name="QuestListSurface">
+            <Property key="NeedMouse" value="false"/>
+        </Widget>
+        <Widget type="ListBox" skin="PanelEmpty" position_real="0.019 0.11 0.346 0.86" name="QuestEntries">
+            <Widget type="Widget" skin="PanelEmpty" position_real="0.02 0.012 0.92 0.976" name="QuestListClient">
+                <Property key="TemplatePart" value="Client"/>
+                <Property key="TemplateRealPosition" value="0.02 0.012 0.92 0.976"/>
+                <Property key="TemplateOwner" value="QuestEntries"/>
+            </Widget>
+            <Widget type="ScrollBar" skin="Kenshi_ScrollBarV" position_real="0.94 0.012 0.05 0.976" name="QuestListScroll">
+                <Property key="TemplatePart" value="VScroll"/>
+                <Property key="TemplateRealPosition" value="0.94 0.012 0.05 0.976"/>
+                <Property key="TemplateOwner" value="QuestEntries"/>
+            </Widget>
+        </Widget>
+        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.387 0.10 0.603 0.88">
+            <Widget type="ImageBox" skin="ImageBox" position_real="0.006 0.006 0.988 0.988" name="QuestDetailSurface">
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+            <Widget type="TextBox" skin="Kenshi_TextboxStandardText" position_real="0.035 0.036 0.93 0.076" name="QuestTitle">
+                <Property key="FontName" value="Kenshi_StandardFont_Large"/>
+                <Property key="TextAlign" value="Left VCenter"/>
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+            <Widget type="EditBox" skin="Kenshi_EditBoxStrechEmpty" position_real="0.035 0.123 0.93 0.17" name="QuestObjective">
+                <Property key="MultiLine" value="true"/>
+                <Property key="Static" value="true"/>
+                <Property key="ReadOnly" value="true"/>
+                <Property key="WordWrap" value="true"/>
+                <Property key="VisibleVScroll" value="true"/>
+            </Widget>
+            <Widget type="Button" skin="Kenshi_Button1" position_real="0.028 0.31 0.35 0.078" name="QuestMapButton">
+                <Property key="Caption" value="SHOW ON MAP"/>
+            </Widget>
+            <Widget type="Button" skin="Kenshi_Button1" position_real="0.395 0.31 0.22 0.078" name="QuestTrackButton">
+                <Property key="Caption" value="PIN"/>
+            </Widget>
+            <Widget type="EditBox" skin="Kenshi_EditBoxStrechEmpty" position_real="0.035 0.423 0.93 0.54" name="QuestDescription">
+                <Property key="MultiLine" value="true"/>
+                <Property key="Static" value="true"/>
+                <Property key="ReadOnly" value="true"/>
+                <Property key="WordWrap" value="true"/>
+                <Property key="VisibleVScroll" value="true"/>
+            </Widget>
+        </Widget>
+    </Widget>
+</MyGUI>
