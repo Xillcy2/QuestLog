@@ -33,9 +33,9 @@ public static class Hotkey
                 || Hooks.Call(Hooks.IsHotkey, __instance, [key]) is true;
             if (!Ours(__result, Hooks.UiVisible!.GetValue(__instance) is true, Hooks.TitleOpen!.GetValue(__instance) is true, reserved)) return;
             bool editing = Hooks.UiEditing!.GetValue(__instance) is true;
-            var act = Decide(key, ctrl, editing, Parts.Tab ? QuestsTab.Shown : FallbackWindow.Open, open);
+            var act = Decide(key, ctrl, editing, QuestsTab.Available ? QuestsTab.Shown : FallbackWindow.Open, open);
             if (act == Act.Pass) return;
-            if (Parts.Tab) { if (act == Act.Close) Hooks.Host?.Close("overview"); else QuestsTab.Open(); }
+            if (QuestsTab.Available) { if (act == Act.Close) Hooks.Host?.Close("overview"); else QuestsTab.Open(); }
             else FallbackWindow.Open = act == Act.Open;
             __result = true;
         }

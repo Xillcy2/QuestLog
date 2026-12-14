@@ -284,6 +284,41 @@ if (command == "ui")
     WriteDump("ui-dump.json", "ui-????x*.png", System.Text.Json.JsonSerializer.Serialize(dump));
     Console.WriteLine("wrote ui-dump.json");
 }
+if (command == "tabs")
+{
+    // Meitou 0.28 appends its own Clan (page 7) and Market (page 8) tabs to the Overview the first time it binds it, and shows, hides and leaves them
+    // by those numbers. The real interface, made headless, loads the real UI with the QUESTS tab's hook on, then the Overview is bound as in game:
+    // the QUESTS tab must come after the game's own.
+    System.Reflection.Assembly.LoadFrom(Path.Combine(gameDir, "MeitouClient.dll"));
+    QuestLog.Ui.Hooks.Find();
+    var byName = Directory.EnumerateFiles(install.DataDirectory, "*", SearchOption.AllDirectories)
+        .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key!, g => g.First(), StringComparer.OrdinalIgnoreCase);
+    string? ResolveUi(string name) => byName.GetValueOrDefault(Path.GetFileName(name));
+    using var session = new Meitou.Game.Host.WorldSession(System.Numerics.Vector3.Zero, (-100, -100, 100, 100), (_, _) => 0,
+        systems: [new Meitou.Simulation.Player.PlayerSystem()]);
+    const BindingFlags every = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    object ui = Activator.CreateInstance(QuestLog.Ui.Hooks.Interface!, every, null,
+        [session, (Func<float, float, float>)((_, _) => 0f), (Func<Meitou.Simulation.CharacterSnapshot, System.Numerics.Vector3>)(c => c.Position)], null)!;
+    var harmony = new HarmonyLib.Harmony("questlog.tabs");
+    int bad = 0;
+    void Row(bool ok, string what) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {what}"); if (!ok) bad++; }
+    QuestLog.Ui.QuestsTab.Install(harmony, AppContext.BaseDirectory, e => Row(false, "error: " + e));
+    QuestLog.Ui.Hooks.LoadUi!.Invoke(ui, [Meitou.Data.Ui.UiMode.Faithful, (Func<string, string?>)ResolveUi]);
+    string[] Pages() => QuestLog.Ui.Hooks.Host!.Layout("overview").Find("TabsMain")!.Children.Where(c => c.Type == "TabItem").Select(c => c.Name).ToArray();
+    Console.WriteLine($"after LoadUi: {string.Join(", ", Pages().Select((n, i) => $"{i} {n}"))}; QUESTS page {QuestLog.Ui.QuestsTab.TabIndex}");
+    var router = QuestLog.Ui.Hooks.Owner(QuestLog.Ui.Hooks.Bind!, ui);
+    QuestLog.Ui.Hooks.Bind!.Invoke(router, ["overview"]);
+    QuestLog.Ui.Hooks.Bind!.Invoke(router, ["overview"]);
+    var pages = Pages();
+    Console.WriteLine($"after the Overview is bound twice: {string.Join(", ", pages.Select((n, i) => $"{i} {n}"))}");
+    int clan = Array.IndexOf(pages, "ClanTab"), market = Array.IndexOf(pages, "MarketTab"), quests = Array.IndexOf(pages, "QuestsTab");
+    Row(clan == 7 && market == 8, $"the game's Clan and Market tabs keep pages 7 and 8 (found {clan}, {market})");
+    Row(quests > market && quests == QuestLog.Ui.QuestsTab.TabIndex, $"the QUESTS tab comes after them, on the page the mod uses ({quests}, mod {QuestLog.Ui.QuestsTab.TabIndex})");
+    Row(pages.Count(n => n == "QuestsTab") == 1 && pages.Count(n => n == "ClanTab") == 1, "each tab once");
+    harmony.UnpatchAll(harmony.Id);
+    Console.WriteLine(bad == 0 ? "ALL PASS" : $"{bad} FAILED");
+    return bad == 0 ? 0 : 1;
+}
 if (command == "fallback")
 {
     // The fallback window through the game's real UI host (as the ModSettings check does): closed, opened, a group, an entry, a page.

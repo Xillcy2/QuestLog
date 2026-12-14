@@ -34,12 +34,19 @@ public class CloseDiscoveryTests
     public void TheTranspilerSwapsTheGamesTwoRangesAndItsCameraInTheRealDiscover()
     {
         Hooks.Find();
-        Assert.NotNull(Hooks.Discover);
+        Assert.NotNull(Hooks.GatherViewers);
+        Assert.NotNull(Hooks.DiscoverTowns);
+        Assert.NotNull(Hooks.DiscoverNests);
         Assert.NotNull(Hooks.DiscoverRangeOf);
         Assert.NotNull(Hooks.AddFocusViewer);
-        var original = PatchProcessor.GetOriginalInstructions(Hooks.Discover!);
-        var patched = CloseDiscovery.Transpile(original.Select(i => i.Clone())).ToList();
-        Assert.Equal(original.Count, patched.Count);                                                // swapped in place: branches still land
+        var patched = new List<CodeInstruction>();
+        foreach (var method in CloseDiscovery.Methods)      // Meitou 0.28: the camera in GatherViewers, the ranges in DiscoverTowns and DiscoverNests
+        {
+            var original = PatchProcessor.GetOriginalInstructions(method);
+            var one = CloseDiscovery.Transpile(original.Select(i => i.Clone())).ToList();
+            Assert.Equal(original.Count, one.Count);                                                // swapped in place: branches still land
+            patched.AddRange(one);
+        }
         MethodInfo M(string name) => AccessTools.Method(typeof(CloseDiscovery), name);
         Assert.Equal(1, patched.Count(i => i.Calls(M(nameof(CloseDiscovery.TownRange)))));
         Assert.Equal(1, patched.Count(i => i.Calls(M(nameof(CloseDiscovery.NestRange)))));
@@ -55,7 +62,7 @@ public class CloseDiscoveryTests
     public void ADiscoverItDoesNotKnowIsLeftAlone()
     {
         Hooks.Find();
-        var once = CloseDiscovery.Transpile(PatchProcessor.GetOriginalInstructions(Hooks.Discover!));
+        var once = CloseDiscovery.Transpile(PatchProcessor.GetOriginalInstructions(Hooks.DiscoverTowns!));
         Assert.Throws<InvalidOperationException>(() => CloseDiscovery.Transpile(once).ToList());     // nothing left to swap
     }
 }

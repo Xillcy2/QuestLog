@@ -20,11 +20,15 @@ namespace QuestLog.Ui;
 static class Hooks
 {
     internal static Type? Interface, Dialogue, Conversation;
-    internal static FieldInfo? Screens, Resources, Session, MapView, MapShown, ConversationText, ConversationNpc, ConversationRoot, ConversationPlayer,
+    internal static FieldInfo? Screens, Resources, MapView, MapShown, ConversationText, ConversationNpc, ConversationRoot, ConversationPlayer,
         DrawnPosition, Shown;
     internal static MethodInfo? LoadUi, Bind, AddMapContent, AddInventorySummary, UiKey, Highlight, Say, SayAsBubble, MarkUsed, MapScaleAt, IsHotkey;
-    /// <summary>PopulationSystem's town discovery (all private): the check, its range per place type, and the camera counted as a viewer.</summary>
-    internal static MethodInfo? Discover, DiscoverRangeOf, AddFocusViewer;
+    /// <summary>PopulationSystem's town discovery (all private). Since Meitou 0.28 it runs per player faction: GatherViewers (where its characters
+    /// stand, and the camera for the first player's), DiscoverTowns and DiscoverNests; then the range per place type and the camera viewer.</summary>
+    internal static MethodInfo? GatherViewers, DiscoverTowns, DiscoverNests, DiscoverRangeOf, AddFocusViewer;
+    /// <summary>Internal <c>PlayerInterface.Session</c>: a <c>ClientSession</c> property since Meitou 0.28 (a local game's WorldSession; a
+    /// multiplayer client's replica has no world, and the parts that read one stay quiet there).</summary>
+    internal static PropertyInfo? Session;
     internal static PropertyInfo? UiEditing, UiVisible, TitleOpen, ReservedKeys, UiScale, MapScale, MapTowns;
 
     /// <summary>The latest player interface and its screen host (set by the LoadUi postfix; window thread only).</summary>
@@ -34,14 +38,16 @@ static class Hooks
     internal static void Find()
     {
         Interface = typeof(MyGuiScreenHost).Assembly.GetType("Meitou.Game.PlayerInterface");      // internal, in MeitouClient.dll
-        Discover = AccessTools.Method(typeof(PopulationSystem), "Discover", [typeof(World)]);
+        GatherViewers = AccessTools.Method(typeof(PopulationSystem), "GatherViewers", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
+        DiscoverTowns = AccessTools.Method(typeof(PopulationSystem), "DiscoverTowns", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
+        DiscoverNests = AccessTools.Method(typeof(PopulationSystem), "DiscoverNests", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
         DiscoverRangeOf = AccessTools.Method(typeof(PopulationSystem), "DiscoverRangeOf", [typeof(TownType)]);
         AddFocusViewer = AccessTools.Method(typeof(PopulationSystem), "AddFocusViewer", [typeof(World)]);
         Dialogue = typeof(DialogueSystem);
         Conversation = AccessTools.Inner(Dialogue, "Conversation");
         if (Interface is not null)
         {
-            Session = AccessTools.Field(Interface, "Session");                 // internal WorldSession
+            Session = AccessTools.Property(Interface, "Session");              // internal ClientSession (Meitou 0.28)
             DrawnPosition = AccessTools.Field(Interface, "Where");             // internal Func<CharacterSnapshot, Vector3>: where it is drawn this frame
             LoadUi = AccessTools.Method(Interface, "LoadUi");
             UiKey = AccessTools.Method(Interface, "UiKey");

@@ -78,7 +78,7 @@ sealed class FallbackWindow : IUiExtension
             var screen = ctx.Viewport;
             float s = Math.Clamp(screen.Height / 1080f, 0.75f, 2.5f);
             var root = new UiNode(r.Key("root")) { Pickable = false };
-            if (Parts.Tab) return root;                      // the Overview tab is working: no button, no window
+            if (QuestsTab.Available) return root;                      // the Overview tab is working: no button, no window
             root.Children.Add(Node(screen.Width - 92 * s, screen.Height * 0.03f + 40 * s, 84 * s, 26 * s, Style("button", s), UiNodeKind.Button,
                 "QUESTS", actToggle));
             if (!Open) return root;

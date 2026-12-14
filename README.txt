@@ -1,3 +1,8 @@
+Quest Log 2.6.4 works on Meitou 0.28.2: the Quests tab, map pins, town plan and outlines work again, places are found up close
+again, and the QUESTS tab comes after the game's new Clan and Market tabs instead of taking the Clan tab's place.
+
+Quest Log 2.6.3 restores the Quests tab in Meitou UI. The native journal uses Meitou’s own overview controls, colours and typography.
+
 Quest Log
 
 A QUESTS tab in the Overview window: every storyline, bounty, turn-in point, recruit, faction task and map in your game, worked out from the game data.
@@ -25,6 +30,6 @@ Kenshi never tells you who wants what. QuestLog reads the dialogue, bounty and s
 - Mod Quests Included: quests, bounties and towns from your data mods are picked up automatically, town variants from overhauls included. The Encyclopedia lists successive versions of the same contact as one lead when they share quest dialogue and each replacement only appears after the previous one dies. Editor and test records some mods leave in go to the bottom of the lists.
 - Customizable: every part, every group and the open key (U by default) on the game's Settings > Mod settings page. The key works only when the game doesn't use it itself.
 - Works With Bounty Dossiers: that mod's barkeeps sell where the people on wanted posters are. If you have it, Quest Log doesn't show where someone on a poster is, in any of their entries, until you know it: no town, pin, nearby message, town plan dot or Alt outline. It says "Ask a barkeep" instead, and catches up within about 5 seconds of play (not while paused). Some places can't be bought, such as those on a cold trail, and stay hidden. You can't turn this off while you use both mods. Without Bounty Dossiers, nothing changes.
-- Compatibility: journal notes go in a side file next to the save. Accepted challenges can add Cats to your squad. You can set Discover Up Close to As in Kenshi to use the game’s own discovery rule. Needs the newest Meitou: built and tested on Meitou 0.27.0, and needs 0.27.0 or newer.
+- Compatibility: journal notes go in a side file next to the save. Accepted challenges can add Cats to your squad. You can set Discover Up Close to As in Kenshi to use the game’s own discovery rule. Needs the newest Meitou: built and tested on Meitou 0.28.2, and needs 0.28.2 or newer.
 
 Install: copy the QuestLog folder into Kenshi\mods and enable QuestLog in the launcher.

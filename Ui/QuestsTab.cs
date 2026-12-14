@@ -22,6 +22,7 @@ static class QuestsTab
         TabLayout.LoadTab(Path.Combine(folder, "QuestsTab.layout"));     // fail here (part off) rather than in game
         h.Patch(Hooks.LoadUi, postfix: new HarmonyMethod(typeof(QuestsTab), nameof(AfterLoadUi)));
         h.Patch(Hooks.Bind, postfix: new HarmonyMethod(typeof(QuestsTab), nameof(AfterBind)));
+        NativeOverview.Install(h, error);
     }
 
     static void AfterLoadUi(object __instance)
@@ -31,9 +32,13 @@ static class QuestsTab
             if (Hooks.Screens!.GetValue(__instance) is not MyGuiScreenHost host
                 || Hooks.Resources!.GetValue(__instance) is not MyGuiResources resources) return;
             Hooks.Ui = __instance; Hooks.Host = host;
+            GameTabs.AddNow(__instance);                     // the game's own Clan and Market tabs first: they keep their numbers (Meitou 0.28)
             var overview = host.Layout("overview");
             var tab = TabLayout.Expanded(TabLayout.LoadTab(Path.Combine(folder, "QuestsTab.layout")), resources, overview.Version);
-            var layout = TabLayout.WithTab(overview, tab, out TabIndex);
+            var layout = TabLayout.WithTab(overview, tab, out int index);
+            if (index <= GameTabs.HighestOwned())
+                throw new InvalidOperationException($"the QUESTS tab would be page {index}, a page the game numbers as its own");
+            TabIndex = index;
             MapTabIndex = Math.Max(0, TabLayout.IndexOf(layout, TabLayout.MapTabName));
             host.Replace("overview", layout);
             host.Activated -= OnEvent;
@@ -41,6 +46,8 @@ static class QuestsTab
         }
         catch (Exception e) { TabIndex = -1; Parts.Tab = false; logError($"tab not added, using the QUESTS button: {e.GetBaseException().Message}"); }
     }
+
+    internal static bool Available => Parts.Tab && TabIndex >= 0 && (!NativeOverview.Active || NativeOverview.HasTab);
 
     internal static bool Shown =>
         TabIndex >= 0 && Hooks.Host is { } h && h.IsOpen("overview") && h.GetTab("overview", TabLayout.TabControl) == TabIndex;

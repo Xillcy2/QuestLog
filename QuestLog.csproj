@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    QuestLog: a quest log tab for Meitou (code-mod API 6). One build, QuestLog.dll, for the newest Meitou only: net11.0 against Meitou 0.27.0, built
+    QuestLog: a quest log tab for Meitou (code-mod API 8). One build, QuestLog.dll, for the newest Meitou only: net11.0 against Meitou 0.27.0, built
     with the .NET 11 SDK (MeitouMods/_sdk/dotnet11/dotnet.exe). The game supplies its own DLLs (Private false). Nobody plays an older Meitou, so the
     mod keeps no backward compatibility: when a newer Meitou comes out, build against that one and raise gameVersion in meitou.json to match: a release name only (">=0.27.0"; Meitou refuses a nightly name there and counts a nightly as its release).
 
@@ -17,10 +17,10 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>QuestLog</AssemblyName>
     <RootNamespace>QuestLog</RootNamespace>
-    <Version>2.6.2</Version>
+    <Version>2.6.4</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <GameDir Condition="'$(GameDir)' == '' and '$(MEITOU_GAME_DIR)' != ''">$(MEITOU_GAME_DIR)</GameDir>
-    <GameDir Condition="'$(GameDir)' == ''">$(LOCALAPPDATA)\Meitou\versions\0.27.0</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(LOCALAPPDATA)\Meitou\versions\0.28.2</GameDir>
     <!-- The test and check projects, tools and every bin/obj/dist are not part of the mod: a test's bin holds COPIES of game DLLs, and MSBuild would
          otherwise offer them as references ahead of GameDir (a build after a game update then compiles against the old game). -->
     <DefaultItemExcludes>$(DefaultItemExcludes);QuestLog.Tests/**;QuestLogCheck/**;tools/**;**/bin/**;**/obj/**;**/dist/**</DefaultItemExcludes>

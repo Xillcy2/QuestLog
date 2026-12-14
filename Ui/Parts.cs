@@ -45,7 +45,8 @@ static class Parts
         new("reward lines", [("DialogueSystem.MarkUsed", Hooks.MarkUsed), ("Conversation.Root", Hooks.ConversationRoot),
             ("Conversation.Npc", Hooks.ConversationNpc), ("Conversation.Player", Hooks.ConversationPlayer)], RewardLines.Install, v => Rewards = v),
         // A game rule, not a display: places are found up close (the "Discover places" setting). Off: the game finds them as Kenshi does.
-        new("close discovery", [("PopulationSystem.Discover", Hooks.Discover), ("PopulationSystem.DiscoverRangeOf", Hooks.DiscoverRangeOf),
+        new("close discovery", [("PopulationSystem.GatherViewers", Hooks.GatherViewers), ("PopulationSystem.DiscoverTowns", Hooks.DiscoverTowns),
+            ("PopulationSystem.DiscoverNests", Hooks.DiscoverNests), ("PopulationSystem.DiscoverRangeOf", Hooks.DiscoverRangeOf),
             ("PopulationSystem.AddFocusViewer", Hooks.AddFocusViewer)], CloseDiscovery.Install, v => Discovery = v),
     ];
 

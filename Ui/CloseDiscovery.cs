@@ -13,7 +13,8 @@ namespace QuestLog.Ui;
 /// places around it on its first second, and maps whose places those were turned done. With the setting at a distance, a place is found when a
 /// character comes within that distance of its edge (its radius, TownData.Radius: a town 250 m, a village 94 m, ruins 88 m, most others 125 m),
 /// never farther than the game would find it, and the camera does not count. Coming within 40 m of a place's middle explores it, as before; what was
-/// found before stays found. A transpiler on Discover swaps its two range calls and its camera call for this class's; with the setting at "As in
+/// found before stays found. Transpilers swap the game's two range calls and its camera call for this class's (since Meitou 0.28, which finds places
+/// per player faction: the camera in GatherViewers, the towns' range in DiscoverTowns, the nests' in DiscoverNests); with the setting at "As in
 /// Kenshi" they call the game's own.
 /// </summary>
 static class CloseDiscovery
@@ -49,17 +50,40 @@ static class CloseDiscovery
     {
         gameRange = AccessTools.MethodDelegate<Func<TownType, float>>(Hooks.DiscoverRangeOf!);
         gameFocus = AccessTools.MethodDelegate<Action<PopulationSystem, World>>(Hooks.AddFocusViewer!);
-        harmony.Patch(Hooks.Discover!, transpiler: new HarmonyMethod(typeof(CloseDiscovery), nameof(Transpile)));
+        // All three bodies are checked first, so the rule is never half on: one town range, one nest range and one camera call between them.
+        int towns = 0, nests = 0, cameras = 0;
+        foreach (var method in Methods)
+        {
+            var (t, n, c) = Swap(PatchProcessor.GetOriginalInstructions(method));
+            (towns, nests, cameras) = (towns + t, nests + n, cameras + c);
+        }
+        if (towns != 1 || nests != 1 || cameras != 1)
+            throw new InvalidOperationException($"PopulationSystem's discovery is not as this QuestLog knows it ({towns} town ranges, {nests} nest ranges, "
+                + $"{cameras} camera viewers; 1 of each expected)");
+        foreach (var method in Methods) harmony.Patch(method, transpiler: new HarmonyMethod(typeof(CloseDiscovery), nameof(Transpile)));
     }
 
+    /// <summary>The game's discovery methods this patches (Meitou 0.28): GatherViewers, DiscoverTowns, DiscoverNests.</summary>
+    internal static MethodInfo[] Methods => [Hooks.GatherViewers!, Hooks.DiscoverTowns!, Hooks.DiscoverNests!];
+
     /// <summary>
-    /// Discover's body with its range and camera calls swapped. The towns' range is asked with <c>site.Town.Type</c>: the <c>get_Type</c> before it
-    /// is dropped, so <see cref="TownRange"/> gets the town itself (its radius). Throws when Discover is not made of exactly one town range, one nest
-    /// range and one camera call (the game rewrote it): Harmony then leaves it alone and the part is off with a log line.
+    /// One discovery method's body with its range and camera calls swapped (<see cref="Swap"/>). Throws when it has none of them (the game rewrote it):
+    /// Harmony then leaves it alone; <see cref="Install"/> checks all three bodies before it patches any.
     /// </summary>
     internal static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
     {
         var code = instructions.ToList();
+        var (towns, nests, cameras) = Swap(code);
+        if (towns + nests + cameras == 0) throw new InvalidOperationException("nothing of PopulationSystem's discovery to swap");
+        return code;
+    }
+
+    /// <summary>
+    /// Swaps <paramref name="code"/>'s range and camera calls in place and counts them. The towns' range is asked with <c>site.Town.Type</c>: the
+    /// <c>get_Type</c> before it is dropped, so <see cref="TownRange"/> gets the town itself (its radius).
+    /// </summary>
+    internal static (int Towns, int Nests, int Cameras) Swap(List<CodeInstruction> code)
+    {
         var getType = AccessTools.PropertyGetter(typeof(TownData), nameof(TownData.Type));
         int towns = 0, nests = 0, cameras = 0;
         for (int i = 0; i < code.Count; i++)
@@ -87,9 +111,6 @@ static class CloseDiscovery
                 cameras++;
             }
         }
-        if (towns != 1 || nests != 1 || cameras != 1)
-            throw new InvalidOperationException($"PopulationSystem.Discover is not as this QuestLog knows it ({towns} town ranges, {nests} nest ranges, "
-                + $"{cameras} camera viewers; 1 of each expected)");
-        return code;
+        return (towns, nests, cameras);
     }
 }

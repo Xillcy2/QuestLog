@@ -84,7 +84,14 @@ static class MapPins
         return live;
     }
 
-    internal static void Install(Harmony h) => h.Patch(Hooks.AddMapContent, postfix: new HarmonyMethod(typeof(MapPins), nameof(After)));
+    internal static void Install(Harmony h)
+    {
+        var native = AccessTools.Method(Hooks.AddMapContent!.DeclaringType, "BuildNativeMarkers", [typeof(UiRect), typeof(UiRect).MakeByRefType()]);
+        h.Patch(native, postfix: new HarmonyMethod(typeof(MapPins), nameof(AfterNative)));
+        h.Patch(Hooks.AddMapContent, postfix: new HarmonyMethod(typeof(MapPins), nameof(After)));
+    }
+
+    static void AfterNative(object __instance, List<UiControl> __result) => After(__instance, "overview", __result);
 
     internal static QuestEntry? FocusEntry(Catalog cat, QuestSnapshot snap, QuestEntry entry, SpoilerMode mode,
         IReadOnlySet<string> pinned, IReadOnlySet<string> marked)
