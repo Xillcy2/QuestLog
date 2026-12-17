@@ -13,11 +13,28 @@ static class NativeOverview
     static readonly FieldInfo? StockTabs = AccessTools.Field(Window, "Tabs");
     static (int Index, string Label)[] tabs = [], withQuests = [];
     static bool installed;
+    static MethodInfo? shownTabs;
+    /// <summary>The highest tab number another mod put on the strip (-1: none yet). NUE (Native UI Enhancement) 2.0 adds Inventory 9, Skills 10 and
+    /// Barter 11, and 9 is also the QUESTS page of the Faithful layout: both would draw on page 9. Only ever rises, so the QUESTS page stays put.</summary>
+    static int othersHighest = -1;
     /// <summary>The highest tab the window's Draw clamps the selected tab to (Meitou 0.28: the Market tab's, 8).</summary>
     static int stockMax = 6;
 
     internal static bool Active => Hooks.Ui is { } player && NativeHud?.GetValue(player) is true;
-    internal static bool HasTab => installed && QuestsTab.TabIndex >= 0 && !tabs.Any(tab => tab.Index == QuestsTab.TabIndex);
+    internal static bool HasTab => installed && QuestsTab.TabIndex >= 0 && !tabs.Any(tab => tab.Index == Page);
+
+    /// <summary>
+    /// The QUESTS page in the native overview: the Faithful layout's page (<see cref="QuestsTab.TabIndex"/>) unless another mod's strip tab has that
+    /// number or a higher one, then one past the highest. The native window keeps only a number in the shared host, so any free number works there.
+    /// </summary>
+    internal static int Page => QuestsTab.TabIndex < 0 ? -1 : Math.Max(QuestsTab.TabIndex, othersHighest + 1);
+
+    /// <summary>Asks the strip for its tabs once, so the other mods' tabs are known before the QUESTS page is opened by the hotkey.</summary>
+    internal static void Refresh()
+    {
+        if (!installed || shownTabs is null || Hooks.Ui is not { } player) return;
+        try { shownTabs.Invoke(null, [player]); } catch { }
+    }
 
     internal static void Install(Harmony harmony, Action<string> error)
     {
@@ -33,10 +50,11 @@ static class NativeOverview
             return;
         }
         tabs = original;
+        shownTabs = strip;
         try
         {
             NativeJournal.Validate();
-            harmony.Patch(strip, postfix: Patch(nameof(AddToShown)));
+            harmony.Patch(strip, postfix: new HarmonyMethod(typeof(NativeOverview), nameof(AddToShown)) { priority = Priority.Last });
             harmony.Patch(header, transpiler: Patch(nameof(ExtendStrip)));
             harmony.Patch(draw, transpiler: Patch(nameof(ExpandTabRange)));
             harmony.Patch(content, postfix: Patch(nameof(DrawQuestContent)));
@@ -66,17 +84,23 @@ static class NativeOverview
         return code;
     }
 
-    /// <summary>The strip's tabs (ShownTabs' list) with the QUESTS tab at their end.</summary>
+    /// <summary>
+    /// The strip's tabs (ShownTabs' list) with the QUESTS tab at their end. Runs after the other mods' postfixes (priority last) so their tabs are
+    /// seen first, and the QUESTS page moves past them (<see cref="Page"/>).
+    /// </summary>
     static void AddToShown(List<(int Index, string Label)> __result)
     {
-        if (HasTab && !__result.Any(tab => tab.Index == QuestsTab.TabIndex)) __result.Add((QuestsTab.TabIndex, "Quests"));
+        foreach (var tab in __result)
+            if (tab.Index > othersHighest && !tabs.Any(stock => stock.Index == tab.Index) && !(tab.Label == "Quests" && tab.Index == Page))
+                othersHighest = tab.Index;
+        if (HasTab && !__result.Any(tab => tab.Index == Page)) __result.Add((Page, "Quests"));
     }
 
     static (int, string)[] VisibleTabs()
     {
         if (!HasTab) return tabs;
-        if (withQuests.Length == 0 || withQuests[^1].Index != QuestsTab.TabIndex)
-            withQuests = [.. tabs, (QuestsTab.TabIndex, "Quests")];
+        if (withQuests.Length == 0 || withQuests[^1].Index != Page)
+            withQuests = [.. tabs, (Page, "Quests")];
         return withQuests;
     }
 
@@ -93,7 +117,7 @@ static class NativeOverview
         return code;
     }
 
-    static int MaxTab() => HasTab ? Math.Max(stockMax, QuestsTab.TabIndex) : stockMax;
+    static int MaxTab() => HasTab ? Math.Max(stockMax, Page) : stockMax;
 
     /// <summary>The int an <c>ldc.i4</c> pushes (null for anything else).</summary>
     static int? ConstantOf(CodeInstruction c)
@@ -107,7 +131,7 @@ static class NativeOverview
 
     static void DrawQuestContent(object canvas, int activeTab, Meitou.Data.Ui.UiRect contentR, float s)
     {
-        if (HasTab && activeTab == QuestsTab.TabIndex)
+        if (HasTab && activeTab == Page)
             NativeJournal.Draw(canvas, contentR, s);
     }
 }

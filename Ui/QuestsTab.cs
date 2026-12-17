@@ -49,8 +49,11 @@ static class QuestsTab
 
     internal static bool Available => Parts.Tab && TabIndex >= 0 && (!NativeOverview.Active || NativeOverview.HasTab);
 
+    /// <summary>The QUESTS page now: the Faithful layout's page, or the native overview's (which moves past other mods' tabs).</summary>
+    internal static int Page => NativeOverview.Active && NativeOverview.HasTab ? NativeOverview.Page : TabIndex;
+
     internal static bool Shown =>
-        TabIndex >= 0 && Hooks.Host is { } h && h.IsOpen("overview") && h.GetTab("overview", TabLayout.TabControl) == TabIndex;
+        TabIndex >= 0 && Hooks.Host is { } h && h.IsOpen("overview") && h.GetTab("overview", TabLayout.TabControl) == Page;
 
     static void AfterBind(string id, UiBindings __result)
     {
@@ -65,8 +68,9 @@ static class QuestsTab
     internal static void Open()
     {
         if (Hooks.Host is not { } h || TabIndex < 0) return;
+        if (NativeOverview.Active) NativeOverview.Refresh();
         h.Open("overview");
-        h.SetTab("overview", TabLayout.TabControl, TabIndex);
+        h.SetTab("overview", TabLayout.TabControl, Page);
     }
 
     static void OnEvent(MyGuiEvent e)
