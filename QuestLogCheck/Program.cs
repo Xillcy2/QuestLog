@@ -35,6 +35,16 @@ if (command == "hooks")
         try { part.Install(harmony); Console.WriteLine($"PASS {part.Name}: {part.Needs.Length} members found, patched"); }
         catch (Exception e) { Console.WriteLine($"FAIL {part.Name}: {e.GetBaseException().Message}"); failed++; }
     }
+    // Both map screens (the original's and the Meitou UI's) must carry the town plan ahead of the pins: a plan on only one of them vanished unseen
+    // from the Meitou UI between 2.6.4 and 2.6.9, with every member still found.
+    foreach (var (screen, method) in new[] { ("Faithful map", QuestLog.Ui.Hooks.AddMapContent), ("Meitou map", QuestLog.Ui.Hooks.BuildNativeMarkers) })
+    {
+        var after = method is null ? [] : (HarmonyLib.Harmony.GetPatchInfo(method)?.Postfixes ?? []).OrderByDescending(p => p.priority)
+            .Select(p => p.PatchMethod.DeclaringType!.Name).ToArray();
+        bool both = after is ["TownPlanPart", "MapPins"];
+        Console.WriteLine($"{(both ? "PASS" : "FAIL")} {screen}: {string.Join(", then ", after)}");
+        if (!both) failed++;
+    }
     // The two ways an NPC line of the player's conversation is said: Say (shown in the window, its text the conversation's) and, for a line with no
     // replies, SayAsBubble (the conversation ends, the line is a speech bubble: its text only in DialogueSystem._shown). The heard lines read both.
     foreach (var method in new[] { QuestLog.Ui.Hooks.Say, QuestLog.Ui.Hooks.SayAsBubble })
@@ -341,6 +351,11 @@ if (command == "fallback")
         Frame().LastOrDefault(c => c.Caption == caption && c.Action.Length > 0 && (arg is null || c.Argument == arg));
     int failures = 0;
     void Check(bool ok, string what) { Console.WriteLine((ok ? "PASS " : "FAIL ") + what); if (!ok) failures++; }
+    QuestLog.Options.Current.ShowWorldButton = false;
+    Check(Button("QUESTS") is null, "hidden shortcut");
+    QuestLog.Ui.FallbackWindow.Open = true;
+    Check(Button("X") is { } closeHidden && host.Dispatch(closeHidden), "window still available without shortcut");
+    QuestLog.Options.Current.ShowWorldButton = true;
     Check(Frame().Count(c => c.Action.Length > 0) == 1 && Button("QUESTS") is not null, "closed: only the QUESTS button");
     Check(Button("QUESTS") is { } open && host.Dispatch(open) && QuestLog.Ui.FallbackWindow.Open, "QUESTS opens the window");
     var rows = Frame().Where(c => c.Action.Length > 0 && c.Argument.StartsWith("Bounties:", StringComparison.Ordinal)).Take(3).ToList();

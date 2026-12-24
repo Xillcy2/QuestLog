@@ -74,7 +74,10 @@ static partial class TownPlan
         BuildingRole.Headquarters => "Headquarters", BuildingRole.Barracks => "Barracks", _ => null,
     };
 
-    static readonly Vector3 Ground = new(0.47f, 0.43f, 0.37f);
+    /// <summary>A plain roof, which every role's colour is toned toward, and how much of the role's strength its roof keeps: the badge says what it
+    /// is, the roof only hints.</summary>
+    static readonly Vector3 Roof = new(0.56f, 0.51f, 0.45f);
+    internal const float RoofTint = 0.5f;
     /// <summary>
     /// TownColours' default colour per role (its "Vivid" table), toned toward the ground so people markers stand out (owner: muted).
     /// </summary>
@@ -99,21 +102,21 @@ static partial class TownPlan
         [BuildingRole.Books] = 0.75f, [BuildingRole.Medical] = 0.75f, [BuildingRole.Drugs] = 0.75f,
     };
 
-    /// <summary>A gate: a cool pale stone (not white, which a medical shop is), dark-labelled "Gate" when big enough.</summary>
-    static readonly Vector4 GateColour = new(0.78f, 0.82f, 0.88f, 1);
+    /// <summary>A gate: the walls' stone, a little paler.</summary>
+    static readonly Vector4 GateColour = new(0.68f, 0.68f, 0.67f, 1);
 
     /// <summary>A building's fill colour at full fade.</summary>
     internal static Vector4 Colour(PlanBuilding b)
     {
         if (b.Ruin) return new(0.35f, 0.31f, 0.27f, 0.6f);
         if (b.Kind == PlanKind.Gate) return GateColour;
-        if (b.Kind == PlanKind.Wall) return new(0.59f, 0.59f, 0.59f, 0.9f);
+        if (b.Kind == PlanKind.Wall) return new(0.54f, 0.54f, 0.53f, 1);
         if (RoleColours.TryGetValue(b.Role, out var vivid))
         {
-            float keep = Strength.GetValueOrDefault(b.Role, 0.55f);
-            return new(vivid * keep + Ground * (1 - keep), 0.88f);
+            float keep = Strength.GetValueOrDefault(b.Role, 0.55f) * RoofTint;
+            return new(vivid * keep + Roof * (1 - keep), 1);
         }
-        return b.Kind == PlanKind.House ? new(0.59f, 0.55f, 0.49f, 0.85f) : new(0.78f, 0.75f, 0.67f, 0.35f);
+        return b.Kind == PlanKind.House ? new(Roof, 1) : new(0.6f, 0.56f, 0.5f, 0.3f);
     }
 
     /// <summary>The map tooltip (type 4: a title line, then "label\tvalue" rows).</summary>

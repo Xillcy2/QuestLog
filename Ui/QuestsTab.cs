@@ -92,7 +92,14 @@ static class QuestsTab
         }
         if (widget == "QuestEntries" && ui.Page == JournalPage.Discover)
         {
-            if (action == "select" && text.StartsWith(TabView.CategoryPrefix, StringComparison.Ordinal)
+            if (action == "select" && text == DialogueNotes.Recent)
+            {
+                ui.FullIndex = !ui.FullIndex;
+                ui.Category = null;
+                ui.ChallengesOpen = false;
+                ui.Entry = null;
+            }
+            else if (action == "select" && text.StartsWith(TabView.CategoryPrefix, StringComparison.Ordinal)
                 && Enum.TryParse<QuestGroup>(text[TabView.CategoryPrefix.Length..], out var group))
             {
                 ui.Category = ui.Category == group ? null : group;
@@ -113,9 +120,20 @@ static class QuestsTab
         {
             case "QuestEntries" when action is "select" or "accept":
                 ui.Entry = text;
-                if (action == "accept" && ui.Page == JournalPage.Journal) MapPins.ShowOnMap(text);
+                if (action == "accept" && ui.Page == JournalPage.Journal && !text.StartsWith("task:", StringComparison.Ordinal)) MapPins.ShowOnMap(text);
                 break;
             case "QuestTrackButton" when ui.Page == JournalPage.Discover:
+                if (ui.FullIndex && ui.Entry?.StartsWith(DialogueNotes.RecentRow, StringComparison.Ordinal) == true)
+                {
+                    string key = ui.Entry[DialogueNotes.RecentRow.Length..];
+                    if (snap.Heard.ContainsKey(key))
+                    {
+                        Inbox.Note(key, "", start: true);
+                        ui.Switch(JournalPage.Journal);
+                        ui.Entry = DialogueNotes.RowPrefix + key;
+                    }
+                    break;
+                }
                 if (ui.ChallengesOpen && Challenges.Find(ui.Entry) is { } combat && !snap.ChallengeProgress.ContainsKey(combat.Id))
                 {
                     Inbox.AcceptChallenge(combat.Id);
@@ -130,6 +148,11 @@ static class QuestsTab
                 }
                 break;
             case "QuestTrackButton" when ui.Page == JournalPage.Journal && ui.Entry is { } id:
+                if (id.StartsWith(DialogueNotes.RowPrefix, StringComparison.Ordinal))
+                {
+                    Inbox.Dismiss(id[DialogueNotes.RowPrefix.Length..]);
+                    break;
+                }
                 bool track = !ui.Tracked(snap).Contains(id);
                 ui.PendingTracks[id] = track;
                 Inbox.Track(id, track);

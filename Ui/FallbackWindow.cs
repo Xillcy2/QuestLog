@@ -79,7 +79,8 @@ sealed class FallbackWindow : IUiExtension
             float s = Math.Clamp(screen.Height / 1080f, 0.75f, 2.5f);
             var root = new UiNode(r.Key("root")) { Pickable = false };
             if (QuestsTab.Available) return root;                      // the Overview tab is working: no button, no window
-            root.Children.Add(Node(screen.Width - 92 * s, screen.Height * 0.03f + 40 * s, 84 * s, 26 * s, Style("button", s), UiNodeKind.Button,
+            if (Options.Current.ShowWorldButton)
+                root.Children.Add(Node(screen.Width - 92 * s, screen.Height * 0.03f + 40 * s, 84 * s, 26 * s, Style("button", s), UiNodeKind.Button,
                 "QUESTS", actToggle));
             if (!Open) return root;
             float ww = 900 * s, wh = 640 * s, x0 = (screen.Width - ww) / 2, y0 = (screen.Height - wh) / 2;
@@ -97,7 +98,7 @@ sealed class FallbackWindow : IUiExtension
             ui.Follow(snap);
             var bindings = new UiBindings();
             TabView.Fill(bindings, cat, "", snap, ui, o);
-            string[] tabs = ["Journal", "Encyclopedia", "History"];
+            string[] tabs = ["Active Quests", "Encyclopedia", "History"];
             for (int i = 0; i < tabs.Length; i++)
                 win.Children.Add(Node((10 + i * 130) * s, 42 * s, 124 * s, 28 * s, Style("button", s), UiNodeKind.Button,
                     tabs[i], actTabs, TabView.JournalPages[i]));

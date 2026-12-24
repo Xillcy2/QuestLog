@@ -21,8 +21,8 @@ static class NativeJournal
     static readonly Func<object, UiTokens> GetTokens = Bind<Func<object, UiTokens>>(Canvas, "get_Tokens");
     static readonly Action<object, UiRect, float> Well = Bind<Action<object, UiRect, float>>(Canvas, "Well");
     static readonly Action<object, float, float, float, bool> Rule = Bind<Action<object, float, float, float, bool>>(Canvas, "Rule");
-    static readonly Func<object, ulong, UiRect, string, bool, bool, bool, float, bool, string?, bool> Button =
-        Bind<Func<object, ulong, UiRect, string, bool, bool, bool, float, bool, string?, bool>>(Canvas, "ForgedButton");
+    static readonly Func<object, ulong, UiRect, string, bool, bool, bool, float, bool, string?, bool, bool> Button =
+        Bind<Func<object, ulong, UiRect, string, bool, bool, bool, float, bool, string?, bool, bool>>(Canvas, "ForgedButton");
     static readonly Action<object, ulong, UiRect, float, float, float, float> Scrollbar =
         Bind<Action<object, ulong, UiRect, float, float, float, float>>(Canvas, "Scrollbar");
     static readonly Func<object, ulong, UiRect, float, float, float, float, float, float> Scroll =
@@ -37,7 +37,7 @@ static class NativeJournal
     static readonly Func<object, string, float, float, IReadOnlyList<string>> Wrap =
         Bind<Func<object, string, float, float, IReadOnlyList<string>>>(Renderer, "WrapText");
     static readonly Regex ColourCodes = new(@"##|#[0-9A-Fa-f]{6}", RegexOptions.Compiled);
-    static readonly string[] Pages = ["Journal", "Encyclopedia", "History"];
+    static readonly string[] Pages = ["Active Quests", "Encyclopedia", "History"];
     const ulong ListId = 0x514C4F470100UL, DetailsId = 0x514C4F470200UL;
 
     internal static void Validate() => _ = GetTokens;
@@ -55,7 +55,7 @@ static class NativeJournal
         for (int i = 0; i < Pages.Length; i++)
         {
             var rect = new UiRect(area.X + i * (pageW + gap), area.Y, pageW, pageH);
-            if (Button(canvas, 0x514C4F470010UL + (ulong)i, rect, Pages[i], (int)ui.Page == i, false, false, 12, true, null))
+            if (Button(canvas, 0x514C4F470010UL + (ulong)i, rect, Pages[i], (int)ui.Page == i, false, false, 12, true, null, false))
             {
                 QuestsTab.Handle(TabView.JournalPages[i], "click", "");
                 SetScroll(input, ListId, 0);
@@ -96,7 +96,7 @@ static class NativeJournal
                 var row = rows[i];
                 string label = Fit(renderer, Plain(row.Caption), inner.Width - 14 * s, 12 * s, 0, false);
                 var rect = new UiRect(inner.X, y, inner.Width, rowH - 3 * s);
-                if (Button(canvas, 0x514C50000000UL + (ulong)i, rect, label, ui.Entry == row.Id, false, row.Id == "undiscovered", 12, false, null))
+                if (Button(canvas, 0x514C50000000UL + (ulong)i, rect, label, ui.Entry == row.Id, false, row.Id == "undiscovered", 12, false, null, false))
                 {
                     QuestsTab.Handle("QuestEntries", "select", row.Id);
                     SetScroll(input, DetailsId, 0);
@@ -145,7 +145,7 @@ static class NativeJournal
         {
             if (b.Hidden.Contains(key)) return;
             var rect = new UiRect(left, bottom - 30 * s, 132 * s, 30 * s);
-            if (Button(canvas, id, rect, label, false, false, b.Disabled.Contains(key), 12, true, null))
+            if (Button(canvas, id, rect, label, false, false, b.Disabled.Contains(key), 12, true, null, false))
                 QuestsTab.Handle(key, "click", "");
         }
     }

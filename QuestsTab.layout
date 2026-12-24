@@ -4,7 +4,7 @@
         <Property key="Caption" value="QUESTS"/>
         <Property key="Visible" value="false"/>
         <Widget type="Button" skin="Kenshi_TickButton1" position_real="0.012 0.015 0.14 0.06" name="QuestJournal">
-            <Property key="Caption" value="JOURNAL"/>
+            <Property key="Caption" value="ACTIVE QUESTS"/>
         </Widget>
         <Widget type="Button" skin="Kenshi_TickButton1" position_real="0.157 0.015 0.21 0.06" name="QuestDiscover">
             <Property key="Caption" value="ENCYCLOPEDIA"/>

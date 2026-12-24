@@ -9,6 +9,7 @@ using Meitou.Simulation;
 using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Population;
 using Meitou.Data.Gameplay;
+using Meitou.Data.Ui;
 namespace QuestLog.Ui;
 
 /// <summary>
@@ -22,7 +23,7 @@ static class Hooks
     internal static Type? Interface, Dialogue, Conversation;
     internal static FieldInfo? Screens, Resources, MapView, MapShown, ConversationText, ConversationNpc, ConversationRoot, ConversationPlayer,
         DrawnPosition, Shown;
-    internal static MethodInfo? LoadUi, Bind, AddMapContent, AddInventorySummary, UiKey, Highlight, Say, SayAsBubble, MarkUsed, MapScaleAt, IsHotkey;
+    internal static MethodInfo? LoadUi, Bind, AddMapContent, BuildNativeMarkers, AddInventorySummary, UiKey, Highlight, Say, SayAsBubble, MarkUsed, MapScaleAt, IsHotkey;
     /// <summary>PopulationSystem's town discovery (all private). Since Meitou 0.28 it runs per player faction: GatherViewers (where its characters
     /// stand, and the camera for the first player's), DiscoverTowns and DiscoverNests; then the range per place type and the camera viewer.</summary>
     internal static MethodInfo? GatherViewers, DiscoverTowns, DiscoverNests, DiscoverRangeOf, AddFocusViewer;
@@ -62,6 +63,8 @@ static class Hooks
             MapView = map is null ? null : AccessTools.Field(map, "_mapView");
             MapShown = map is null ? null : AccessTools.Field(map, "MapShown");
             AddMapContent = map is null ? null : AccessTools.Method(map, "AddMapContent");
+            // The Meitou UI's own map tab builds its markers here and never calls AddMapContent: everything drawn on the map goes on both.
+            BuildNativeMarkers = map is null ? null : AccessTools.Method(map, "BuildNativeMarkers", [typeof(UiRect), typeof(UiRect).MakeByRefType()]);
             UiScale = map is null ? null : AccessTools.Property(map, "UiScale");          // private float: 1 at 1080p
             MapScaleAt = map is null ? null : AccessTools.Method(map, "MapScaleAt");       // private (Vector2 p, float scale): the wheel and the zoom buttons
             MapScale = map is null ? null : AccessTools.Property(map, "MapScale");         // private float: screen px per canvas px now

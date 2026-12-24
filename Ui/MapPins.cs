@@ -86,8 +86,7 @@ static class MapPins
 
     internal static void Install(Harmony h)
     {
-        var native = AccessTools.Method(Hooks.AddMapContent!.DeclaringType, "BuildNativeMarkers", [typeof(UiRect), typeof(UiRect).MakeByRefType()]);
-        h.Patch(native, postfix: new HarmonyMethod(typeof(MapPins), nameof(AfterNative)));
+        h.Patch(Hooks.BuildNativeMarkers, postfix: new HarmonyMethod(typeof(MapPins), nameof(AfterNative)));
         h.Patch(Hooks.AddMapContent, postfix: new HarmonyMethod(typeof(MapPins), nameof(After)));
     }
 

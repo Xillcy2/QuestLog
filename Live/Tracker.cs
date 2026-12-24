@@ -20,7 +20,7 @@ public sealed class Tracker : ICombatHitObserver, IModSaveData, IStateHashed
     /// <summary>
     /// A quest person this close to one of the player's characters counts as met: 300 units, about 30 m (an NPC greets another at 26 m).
     /// </summary>
-    const float SeenRange = 300;
+    internal const float SeenRange = 300;
     /// <summary>
     /// A random bounty is listed when it is this close to one of the player's characters (about 2 km, as NEAR ME), or while tracked.
     /// </summary>
@@ -38,6 +38,7 @@ public sealed class Tracker : ICombatHitObserver, IModSaveData, IStateHashed
     bool firstRun = true;
     bool[]? explored;
     /// <summary>The tracker's own short memory for the alerts (not saved: a load starts it again): tracked entries said to be nearby, and dead.</summary>
+    readonly LivingJobs livingJobs = new();
     readonly Alerts alerts = new();
 
     public Tracker(SystemBuildContext b)
@@ -98,6 +99,11 @@ public sealed class Tracker : ICombatHitObserver, IModSaveData, IStateHashed
         var facts = Read(world, cat);
         var options = Options.Current;
         var (snapshot, done) = SnapshotBuilder.Build(cat, facts, journal, options.Spoilers, firstRun, session);
+        livingJobs.Refresh(world);
+        snapshot.Tasks = QuestFeed.For(world);
+        snapshot.Tasks["Dialogue"] = DialogueNotes.Rows(journal);
+        snapshot.Tasks["Meitou"] = Contracts(world.ActiveContracts(i =>
+            (uint)i < (uint)data.Factions.Count ? data.Factions[i].Name : "Unknown faction"));
         if (options.DoneMessages)
             foreach (string message in JournalMessages.Changes(cat, Published, snapshot, done, options)) world.Post(message);
         // Checked with the alerts off too, so turning them on later says nothing about what happened meanwhile.
@@ -105,6 +111,28 @@ public sealed class Tracker : ICombatHitObserver, IModSaveData, IStateHashed
         if (options.NearbyAlerts) foreach (string message in messages) world.Post(message);
         firstRun = false;
         Published = snapshot;
+    }
+
+    internal static (string, string, string, string)[] Contracts(IEnumerable<FactionInfoLine> lines)
+    {
+        var rows = new List<(string, string, string, string)>();
+        string title = "", faction = "";
+        var details = new List<string>();
+        void Finish()
+        {
+            if (title.Length == 0) return;
+            rows.Add(($"{title}/{faction}/{rows.Count}", title, faction, string.Join("\n", details)));
+            title = "";
+            details.Clear();
+        }
+        foreach (var line in lines)
+        {
+            if (line.Kind is FactionInfoKind.Rule or FactionInfoKind.Spacer) { Finish(); continue; }
+            if (title.Length == 0) { title = line.Label; faction = line.Value; }
+            else details.Add(line.Label + " " + (line.Hours > 0 ? $"{line.Hours:0.#} h" : line.Value));
+        }
+        Finish();
+        return rows.ToArray();
     }
 
     public void HitResolved(World world, in CombatHit hit)
@@ -171,7 +199,7 @@ public sealed class Tracker : ICombatHitObserver, IModSaveData, IStateHashed
                     {
                         var capture = new CarriedBounty(hot[slot].Position, captive.Medical?.Dead ?? false, unpaidByFaction);
                         var entries = cat.BySubject.GetValueOrDefault(captive.RecordId);
-                        if (entries is null)
+                        if (entries is null || !entries.Any(e => e.Group == QuestGroup.Bounties))
                             carried[SnapshotBuilder.LiveBountyId(captive.RecordId, captive.Name)] = capture;
                         else
                             foreach (var entry in entries.Where(e => e.Group == QuestGroup.Bounties))
@@ -191,7 +219,7 @@ public sealed class Tracker : ICombatHitObserver, IModSaveData, IStateHashed
                     journal.Names[cold.RecordId] = cold.Name;
             }
             if (cold.Bounties is not { } ledger || !ledger.Entries.Any(e => e.Amount > 0)) continue;
-            if (cat.BySubject.ContainsKey(cold.RecordId))
+            if (cat.BySubject.GetValueOrDefault(cold.RecordId, []).Any(e => e.Group == QuestGroup.Bounties))
             {
                 // A desk pays and claims only its own booking faction's entry (ArrestSystem.PayBounty): one claimed entry means it was collected.
                 if (ledger.Entries.Any(e => e.Amount > 0 && e.Claimed)) journal.Collected.Add(cold.RecordId);

@@ -7,6 +7,10 @@ public static class Inbox
     static readonly ConcurrentQueue<Action<Journal>> queue = new();
     internal static void CreditBounty() => queue.Enqueue(j => Challenges.Credit(j, ChallengeGoal.Bounties));
     internal static void AcceptChallenge(string id) => queue.Enqueue(j => Challenges.Accept(j, id));
+    internal static void Remember(string key, string line) => queue.Enqueue(j => DialogueNotes.Remember(j, key, line));
+    internal static void Note(string key, string text, bool start = false, bool reward = false) =>
+        queue.Enqueue(j => DialogueNotes.Record(j, key, text, start, reward));
+    internal static void Dismiss(string key) => queue.Enqueue(j => j.Marked.Add(key));
     internal static void Learn(string id) => queue.Enqueue(j => j.Learned.Add(id));
     internal static void Pursue(string id) => queue.Enqueue(j => j.Pursued.Add(id));
     public static void Track(string entryId, bool on) => queue.Enqueue(j => Toggle(j.Tracked, entryId, on));

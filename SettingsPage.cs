@@ -24,6 +24,9 @@ public sealed class SettingsPage
         Hint = "Opens the QUESTS tab, and closes it again. A key you bound to a game action stays the game's.")]
     public string OpenKey { get; set; } = "U";
 
+    [Setting("Show QUESTS button on world view", Hint = "When the Overview tab is unavailable, use the open key instead. Keep a key enabled for access.")]
+    public bool ShowWorldButton { get; set; } = true;
+
     [Setting("Map pins", Hint = "Tracked entries and the selected one on the world map. A tracked bounty also pins its 3 nearest turn-in points.")]
     public bool MapPins { get; set; } = true;
 
@@ -69,7 +72,7 @@ public sealed class SettingsPage
     public Options ToOptions() => new()
     {
         Spoilers = (SpoilerMode)Math.Max(0, Array.IndexOf(SpoilerChoices, Spoilers)),
-        OpenKey = OpenKey, MapPins = MapPins, TownPlan = TownPlan, NearbyAlerts = NearbyAlerts, DoneMessages = DoneMessages, Outlines = Outlines,
+        OpenKey = OpenKey, ShowWorldButton = ShowWorldButton, MapPins = MapPins, TownPlan = TownPlan, NearbyAlerts = NearbyAlerts, DoneMessages = DoneMessages, Outlines = Outlines,
         CarryLine = CarryLine, DiscoverWithin = DiscoverUnits[Math.Max(0, Array.IndexOf(DiscoverChoices, DiscoverWithin))],
         Groups = [.. new (QuestGroup Group, bool On)[] { (QuestGroup.Storylines, Storylines), (QuestGroup.Bounties, Bounties), (QuestGroup.TurnIns, TurnIns),
             (QuestGroup.Recruits, Recruits), (QuestGroup.Factions, Factions), (QuestGroup.Exploration, Exploration) }

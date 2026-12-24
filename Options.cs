@@ -12,6 +12,7 @@ public sealed class Options
     public static volatile Options Current = new();
 
     public SpoilerMode Spoilers { get; set; } = SpoilerMode.Places;
+    public bool ShowWorldButton { get; set; } = true;
     public bool MapPins { get; set; } = true;
     /// <summary>
     /// The town plan on the world map: zoom past the game's limit and discovered towns show their buildings (docs/town-plan-design.md).

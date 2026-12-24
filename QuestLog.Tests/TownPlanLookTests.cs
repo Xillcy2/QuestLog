@@ -43,14 +43,14 @@ public class TownPlanLookTests
     public void MutedTownColours()
     {
         var bar = TownPlan.Colour(B(PlanKind.House, BuildingRole.Bar, "Small Shack"));
-        Assert.Equal(1 * 0.55f + 0.47f * 0.45f, bar.X, 3);                          // TownColours' amber, 45 % toward the ground colour
-        Assert.Equal(0.88f, bar.W, 3);
+        float keep = 0.55f * TownPlan.RoofTint;
+        Assert.Equal(1 * keep + 0.56f * (1 - keep), bar.X, 3);                       // TownColours' amber, toned toward a plain roof
+        Assert.Equal(1, bar.W, 3);
         var general = TownPlan.Colour(B(PlanKind.House, BuildingRole.General, "Shop"));   // the commonest role is the quietest
         var medical = TownPlan.Colour(B(PlanKind.House, BuildingRole.Medical, "Clinic"));  // a rare one stands out
-        Assert.Equal(1 * 0.3f + 0.47f * 0.7f, general.X, 3);
-        Assert.Equal(1 * 0.75f + 0.47f * 0.25f, medical.X, 3);
+        Assert.True(medical.X > general.X);
         Assert.NotEqual(TownPlan.Colour(B(PlanKind.Gate, BuildingRole.None, "Gate")), medical with { W = 1 });
-        Assert.Equal(new Vector4(0.59f, 0.55f, 0.49f, 0.85f), TownPlan.Colour(B(PlanKind.House, BuildingRole.None, "Storm House")));
+        Assert.Equal(new Vector4(0.56f, 0.51f, 0.45f, 1), TownPlan.Colour(B(PlanKind.House, BuildingRole.None, "Storm House")));
         Assert.Equal(0.6f, TownPlan.Colour(B(PlanKind.House, BuildingRole.Bar, "Small Shack", ruin: true)).W, 3);
         Assert.Equal(1, TownPlan.Colour(B(PlanKind.Gate, BuildingRole.None, "Defensive Gate IV")).W);
     }

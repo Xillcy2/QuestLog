@@ -1,3 +1,20 @@
+Quest Log 2.7.0 for Meitou 0.47.0
+The town map is back in the Meitou UI: keep zooming in on the world map and towns you've found open up into plans, with
+their buildings, gates and the people moving about. It had only been working in the Faithful UI.
+The plans have a new look: shaded roofs, and an icon for each bar, shop, barracks, headquarters and gate.
+Active Quests is back too: 2.6.8 and 2.6.9 went out without it by mistake.
+
+Quest Log 2.6.7 for Meitou 0.43.3
+Living Wasteland jobs follow that mod's open jobs list. For spoken promises with no task event,
+open Encyclopedia > Recent dialogue, choose a conversation and press Track. Dismiss the note when
+finished. The last 20 unclassified conversations include nearby speech. Tracked notes survive reload.
+
+Quest Log 2.6.6 for Meitou 0.35.0
+Press U and open Active Quests. Guild & Quests 0.7.11 supplies held contracts and running trials.
+Guild directions start at the issuing hall. Hand completed jobs in at a guild board.
+Dialogue leads are clues, including task conversations heard within 30 m. Shared offers can be dismissed.
+Earlier conversations the game never recorded cannot be recovered.
+
 Quest Log 2.6.5 works with NUE (Native UI Enhancement) 2.0: in the Meitou UI the Quests tab no longer shares its page with NUE's Inventory tab, so the journal is no longer drawn over the inventory.
 
 Quest Log 2.6.4 works on Meitou 0.28.2: the Quests tab, map pins, town plan and outlines work again, places are found up close
@@ -25,13 +42,15 @@ Kenshi never tells you who wants what. QuestLog reads the dialogue, bounty and s
 - Spoiler Settings: show only places you've found (default), people you've met, or everything. Map pins follow the same setting.
 - Map Pins: tracked entries, the 3 nearest turn-in points of a tracked bounty, and the selected entry on the world map; Show on map centres on them. Pins in one spot become one pin that lists them all.
 - Discover Up Close: a town, camp or ruin goes on your map only once one of your characters gets within 150 m of its edge (or 50 m, 300 m, or as in Kenshi, where a town is found from 1.7 km away and the camera finds places too). Places already on your map stay there.
-- Town Plan: zoom the world map in past its usual limit and every town you've found turns into a plan: buildings coloured by what they are (bars, shops, headquarters, barracks) with a colour key, walls and gates, your squad and quest people, and where a tracked person is ("in the bar").
+- Town Plan: zoom the world map in past its usual limit and every town you've found turns into a plan: icons for what each building is (bars, shops, headquarters, barracks, gates) with a key, walls and gates, your squad and quest people, and where a tracked person is ("in the bar").
 - Alt Outlines: hold Alt to outline quest characters near the camera in their group's colour.
 - Carrying Line: the inventory says who wants the person you're carrying, the bounty, and the nearest turn-in point.
 - Heard Lines: what quest givers (and anyone of their squad who chimes in) said to you is kept with their entry, per save.
 - Mod Quests Included: quests, bounties and towns from your data mods are picked up automatically, town variants from overhauls included. The Encyclopedia lists successive versions of the same contact as one lead when they share quest dialogue and each replacement only appears after the previous one dies. Editor and test records some mods leave in go to the bottom of the lists.
 - Customizable: every part, every group and the open key (U by default) on the game's Settings > Mod settings page. The key works only when the game doesn't use it itself.
 - Works With Bounty Dossiers: that mod's barkeeps sell where the people on wanted posters are. If you have it, Quest Log doesn't show where someone on a poster is, in any of their entries, until you know it: no town, pin, nearby message, town plan dot or Alt outline. It says "Ask a barkeep" instead, and catches up within about 5 seconds of play (not while paused). Some places can't be bought, such as those on a cold trail, and stay hidden. You can't turn this off while you use both mods. Without Bounty Dossiers, nothing changes.
-- Compatibility: journal notes go in a side file next to the save. Accepted challenges can add Cats to your squad. You can set Discover Up Close to As in Kenshi to use the game’s own discovery rule. Needs the newest Meitou: built and tested on Meitou 0.33.0, and needs 0.33.0 or newer.
+- Compatibility: journal notes go in a side file next to the save. Accepted challenges can add Cats to your squad. You can set Discover Up Close to As in Kenshi to use the game’s own discovery rule. Needs the newest Meitou: built and tested on Meitou 0.47.0, and needs 0.47.0 or newer.
 
 Install: copy the QuestLog folder into Kenshi\mods and enable QuestLog in the launcher.
+
+Map icons by Lorc, Delapouite and sbed, from https://game-icons.net (CC BY 3.0: https://creativecommons.org/licenses/by/3.0/), recoloured.

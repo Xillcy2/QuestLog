@@ -33,7 +33,8 @@ static partial class TabView
             string.Join("\n", pinned.Order(StringComparer.Ordinal)), string.Join("\n", marked.Order(StringComparer.Ordinal)));
         if (key == cache.Key) return cache.Rows;
         var entries = snap.Listed(cat).Concat(pinned.Select(id => snap.Find(cat, id)).OfType<QuestEntry>())
-            .DistinctBy(e => e.Id).Where(e => options.Shows(e.Group) && (ui.Page == JournalPage.Discover || snap.IsShown(e, options.Spoilers)));
+            .DistinctBy(e => e.Id).Where(e => options.Shows(e.Group) && (ui.Page == JournalPage.Discover || snap.IsShown(e, options.Spoilers)
+                || snap.Learned.Contains(e.Id) || snap.Carried.ContainsKey(e.Id)));
         if (ui.Page == JournalPage.Discover)
             entries = entries.Where(e => ui.Category == e.Group && !e.Internal);
         if (ui.Page == JournalPage.Completed)
@@ -42,7 +43,8 @@ static partial class TabView
         var rows = entries.Select(e => new JournalRow(e, QuestActivity.Of(cat, snap, e, options.Spoilers, pinned, marked)))
             .Where(r => ui.Page switch
             {
-                JournalPage.Journal => r.Activity.State is Activity.TurnIn or Activity.InProgress or Activity.Pinned,
+                JournalPage.Journal => r.Activity.State is Activity.TurnIn or Activity.InProgress or Activity.Pinned
+                    || (r.Activity.State == Activity.Lead && snap.Learned.Contains(r.Entry.Id)),
                 JournalPage.Completed => r.Activity.State is Activity.Done or Activity.Closed,
                 _ => true,
             });
@@ -82,6 +84,7 @@ static partial class TabView
         Activity.TurnIn => "Ready to turn in",
         Activity.InProgress => "In progress",
         Activity.Pinned => "Pinned",
+        Activity.Lead => "Dialogue lead",
         Activity.Closed => "Closed",
         Activity.Done => "Completed",
         _ => Labels.Singular(row.Entry.Group),
@@ -149,6 +152,14 @@ static partial class TabView
                     .Select(e => new UiListItem(e.Id, "    " + Ink + Esc(snap.TitleOf(e))));
                 index.InsertRange(1 + Challenges.All.Length, challenges);
             }
+            if (snap.Heard.TryGetValue(DialogueNotes.Recent, out var recent))
+            {
+                index.Insert(0, new UiListItem(DialogueNotes.Recent, Gold + (ui.FullIndex ? "− Recent dialogue" : "+ Recent dialogue")));
+                if (ui.FullIndex)
+                    index.InsertRange(1, recent.Where(snap.Heard.ContainsKey).Select(key =>
+                        new UiListItem(DialogueNotes.RecentRow + key, Ink + Esc(key.Split('/', 4).Last() + " · " +
+                            snap.Heard[key].FirstOrDefault()))));
+            }
             var challenge = ui.ChallengesOpen && ui.Entry is { } selectedId && snap.Find(cat, selectedId) is { } candidate
                 && CanPursue(snap, o, candidate) ? candidate : null;
             b.Lists["QuestEntries"] = index;
@@ -170,6 +181,16 @@ static partial class TabView
                 if (learned) b.Text["QuestDescription"] = Describe(cat, snap, reference.Entry, o, marked, includeTitle: false);
             }
             b.Hidden.Add("QuestMapButton");
+            if (ui.FullIndex && ui.Entry?.StartsWith(DialogueNotes.RecentRow, StringComparison.Ordinal) == true &&
+                snap.Heard.TryGetValue(ui.Entry[DialogueNotes.RecentRow.Length..], out var lines))
+            {
+                string key = ui.Entry[DialogueNotes.RecentRow.Length..];
+                b.Text["QuestTitle"] = Gold + Esc(key.Split('/', 4).Last());
+                b.Text["QuestObjective"] = Ink + "Recent dialogue";
+                b.Text["QuestDescription"] = Ink + Esc(string.Join("\n\n", lines));
+                b.Text["QuestTrackButton"] = "TRACK";
+                return;
+            }
             if (ui.ChallengesOpen && Challenges.Find(ui.Entry) is { } combat)
                 ShowCombat(b, snap, combat, allowAccept: true);
             else if (challenge is null) b.Hidden.Add("QuestTrackButton");
@@ -178,22 +199,13 @@ static partial class TabView
         }
         var activeChallenges = Challenges.All.Where(challenge =>
             snap.ChallengeProgress.ContainsKey(challenge.Id) && snap.ChallengePaid.Contains(challenge.Id) == (ui.Page == JournalPage.Completed)).ToList();
-        if (activeChallenges.Any(challenge => challenge.Id == ui.Entry))
-        {
-            var chosen = activeChallenges.Single(challenge => challenge.Id == ui.Entry);
-            b.Lists["QuestEntries"] = rows.Select(row => new UiListItem(row.Entry.Id, Ink + Esc(snap.TitleOf(row.Entry))))
-                .Concat(activeChallenges.Select(challenge => new UiListItem(challenge.Id, Ink + Esc(challenge.Title)))).ToList();
-            b.SelectedItems["QuestEntries"] = rows.Count + activeChallenges.IndexOf(chosen);
-            ShowCombat(b, snap, chosen, allowAccept: false);
-            return;
-        }
-        if (rows.Count == 0 && activeChallenges.Count > 0)
-        {
-            ui.Entry = activeChallenges[0].Id;
-            Fill(b, cat, catalogStatus, snap, ui, o);
-            return;
-        }
-        if (ui.Entry is null || rows.All(r => r.Entry.Id != ui.Entry)) ui.Entry = rows.FirstOrDefault()?.Entry.Id;
+        var tasks = ui.Page == JournalPage.Journal && snap.Tasks is { } feed
+            ? feed.OrderBy(pair => pair.Key == "Dialogue").ThenBy(pair => pair.Key, StringComparer.Ordinal)
+                .SelectMany(pair => pair.Value.Select(t => (Id: $"task:{pair.Key}:{t.Id}", Task: t))).ToList()
+            : [];
+        if (ui.Entry is null || (!tasks.Any(t => t.Id == ui.Entry) && !activeChallenges.Any(c => c.Id == ui.Entry)
+            && rows.All(r => r.Entry.Id != ui.Entry)))
+            ui.Entry = tasks.Count > 0 ? tasks[0].Id : activeChallenges.FirstOrDefault()?.Id ?? rows.FirstOrDefault()?.Entry.Id;
         int selected = rows.FindIndex(r => r.Entry.Id == ui.Entry);
 
         if (rows != cache.FormattedRows || selected != cache.Selection)
@@ -208,15 +220,39 @@ static partial class TabView
                 string label = r.Activity.Destination is { } destination ? $"Turn in: {destination.Title}" : StateLabel(r);
                 if (r.Activity.Destination is null && snap.HidesPlace(r.Entry) &&
                     r.Activity.State is Activity.Pinned or Activity.Lead) label = AskBarkeep;
+                if (r.Activity.State == Activity.Lead)
+                    return new UiListItem(r.Entry.Id, tone + "Lead · " + Esc(title));
                 return new UiListItem(r.Entry.Id, tone + Esc(title) + "   " + Muted + Esc(label));
             }).ToList();
         }
-        b.Lists["QuestEntries"] = activeChallenges.Count == 0 ? cache.List : cache.List.Concat(activeChallenges.Select(challenge => new UiListItem(challenge.Id, Ink + Esc(challenge.Title)))).ToList();
-        b.SelectedItems["QuestEntries"] = selected;
+        var list = tasks.Count == 0 && activeChallenges.Count == 0 ? cache.List :
+            tasks.Select(t => new UiListItem(t.Id, (ui.Entry == t.Id ? Gold : Ink) + Esc(t.Task.Title)))
+                .Concat(activeChallenges.Select(c => new UiListItem(c.Id, (ui.Entry == c.Id ? Gold : Ink) + Esc(c.Title))))
+                .Concat(cache.List).ToList();
+        b.Lists["QuestEntries"] = list;
+        b.SelectedItems["QuestEntries"] = list.FindIndex(item => item.Id == ui.Entry);
+        int indexTask = tasks.FindIndex(t => t.Id == ui.Entry);
+        if (indexTask >= 0)
+        {
+            var task = tasks[indexTask].Task;
+            b.Text["QuestTitle"] = Gold + Esc(task.Title);
+            b.Text["QuestObjective"] = Ink + Esc(task.Objective);
+            b.Text["QuestDescription"] = Ink + Esc(task.Details);
+            b.Hidden.Add("QuestMapButton");
+            if (tasks[indexTask].Id.StartsWith(DialogueNotes.RowPrefix, StringComparison.Ordinal))
+                b.Text["QuestTrackButton"] = "DISMISS";
+            else b.Hidden.Add("QuestTrackButton");
+            return;
+        }
+        if (activeChallenges.FirstOrDefault(c => c.Id == ui.Entry) is { } chosen)
+        {
+            ShowCombat(b, snap, chosen, allowAccept: false);
+            return;
+        }
         b.Text["QuestTrackButton"] = "PIN";
         if (selected < 0)
         {
-            b.Text["QuestTitle"] = Gold + (ui.Page == JournalPage.Completed ? "History" : "Journal");
+            b.Text["QuestTitle"] = Gold + (ui.Page == JournalPage.Completed ? "History" : "Active Quests");
             b.Text["QuestDescription"] = Ink + (ui.Page switch
                 {
                     JournalPage.Journal => "Your journal is empty. Pick up a job, follow a lead, or take a bounty to start your journal.",
@@ -230,7 +266,7 @@ static partial class TabView
         var row = rows[selected];
         var entry = row.Entry;
         b.Text["QuestTitle"] = Gold + Esc(snap.TitleOf(entry));
-        string next = row.Activity.Next;
+        string next = row.Activity.State == Activity.Lead ? "Follow up with the speaker." : row.Activity.Next;
         if (row.Activity.Payout is { } payout) next += $"  ·  {Money.Format(payout)}";
         b.Text["QuestObjective"] = (row.Activity.State == Activity.TurnIn ? Gold : Muted) + Esc(StateLabel(row))
             + (next.Length == 0 ? "" : "\n" + Ink + Esc(next));

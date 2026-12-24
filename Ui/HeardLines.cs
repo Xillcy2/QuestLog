@@ -10,12 +10,55 @@ namespace QuestLog.Ui;
 /// <summary>
 /// Keeps what quest givers say to you (docs/design.md §7). The player's open conversation says an NPC line through <c>DialogueSystem.Say</c>, which
 /// shows it in the window (the conversation's text); a line with no replies Say hands on to <c>SayAsBubble</c>: the conversation ends and the line
-/// is said as a speech bubble, never as the conversation's text. NPC-to-NPC lines are bubbles of their own and reach neither. Both run inside the
+/// is said as a speech bubble, never as the conversation's text. NPC-to-NPC lines are captured at ShowBubble within earshot. Both run inside the
 /// dialogue system's step or, for a choice made while paused, on the host thread: so they only queue into the inbox.
 /// </summary>
 static class HeardLines
 {
-    internal static void Install(Harmony h) => h.Patch(Hooks.Say, postfix: new HarmonyMethod(typeof(HeardLines), nameof(After)));
+    internal static void Install(Harmony h)
+    {
+        h.Patch(Hooks.Say, postfix: new HarmonyMethod(typeof(HeardLines), nameof(After)));
+        h.Patch(AccessTools.Method(typeof(Meitou.Simulation.Dialogue.DialogueSystem), "ShowBubble"),
+            postfix: new HarmonyMethod(typeof(HeardLines), nameof(Overheard)));
+    }
+
+    static void Overheard(World __0, object __1, CharacterId __2, string __3)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(__3) || CatalogStore.Current is not { } cat ||
+                Hooks.ConversationRoot?.GetValue(__1) is not DialogueNode root ||
+                Hooks.ConversationNpc?.GetValue(__1) is not CharacterId npc ||
+                !__0.Characters.TryResolveNext(npc, out int giver) || __0.Characters.Cold(giver) is not { IsPlayer: false } source ||
+                !__0.Characters.TryResolveNext(__2, out int speaker)) return;
+            var chars = __0.Characters;
+            if (chars.Cold(speaker) is not { IsPlayer: false }) return;
+            string owner = source.RecordId;
+            var matches = cat.BySubject.GetValueOrDefault(owner, []).Where(e => StartsLead(e, root.StringId)).ToArray();
+
+            var hot = chars.Previous;
+            if (!hot[speaker].Alive) return;
+            for (int i = 0; i < chars.HighWater; i++)
+            {
+                if (!hot[i].Alive || chars.Cold(i) is not { IsPlayer: true } ||
+                    !InEarshot(hot[i].Position, hot[speaker].Position)) continue;
+                if (matches.Length == 0)
+                {
+                    var key = NoteKey(__0, npc, root);
+                    if (cat.Offers.ContainsKey(root.StringId)) Inbox.Note(key, __3);
+                    else Inbox.Remember(key, __3);
+                    break;
+                }
+                Inbox.Heard(owner, __2 == npc ? __3 : $"{Name(__0, __2)}: {__3}");
+                foreach (var entry in matches) Inbox.Learn(entry.Id);
+                break;
+            }
+        }
+        catch (Exception e) { QuestLogMod.Context?.LogError($"overheard quest: {e.Message}"); }
+    }
+
+    internal static bool InEarshot(System.Numerics.Vector3 player, System.Numerics.Vector3 speaker) =>
+        System.Numerics.Vector3.DistanceSquared(player, speaker) <= Tracker.SeenRange * Tracker.SeenRange;
 
     /// <summary>The last lines (no replies): a prefix and a postfix on SayAsBubble, a part of its own (<see cref="Parts"/>).</summary>
     internal static void InstallLastLines(Harmony h) => h.Patch(Hooks.SayAsBubble, prefix: new HarmonyMethod(typeof(HeardLines), nameof(BeforeBubble)),
@@ -73,13 +116,20 @@ static class HeardLines
         foreach (string record in met) Inbox.Met(record);
 
         // Discovery needs a player-facing line in a dialogue tied to the giver's actual task.
-        if (text.Length == 0 || speaker != npc || owner is null
+        if (text.Length == 0 || !world.Characters.TryResolveNext(speaker, out int speaking)
+            || world.Characters.Cold(speaking) is not { IsPlayer: false }
             || Hooks.ConversationRoot?.GetValue(c) is not DialogueNode root
             || Hooks.ConversationPlayer?.GetValue(c) is not CharacterId player
             || !world.Characters.TryResolveNext(player, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true })
             return;
-        foreach (var entry in cat.BySubject.GetValueOrDefault(owner, []))
-            if (StartsLead(entry, root.StringId)) Inbox.Learn(entry.Id);
+        var entries = owner is null ? [] : cat.BySubject.GetValueOrDefault(owner, []).Where(e => StartsLead(e, root.StringId)).ToArray();
+        foreach (var entry in entries) Inbox.Learn(entry.Id);
+        if (entries.Length == 0)
+        {
+            var key = NoteKey(world, npc, root);
+            if (cat.Offers.ContainsKey(root.StringId)) Inbox.Note(key, text);
+            else Inbox.Remember(key, text);
+        }
     }
 
     /// <summary>
@@ -105,6 +155,9 @@ static class HeardLines
         }
         return (heard, met);
     }
+
+    internal static string NoteKey(World world, CharacterId npc, DialogueNode root) =>
+        DialogueNotes.Key(root.StringId, npc.ToString(), Name(world, npc) is { Length: > 0 } name ? name : "Unknown speaker");
 
     internal static bool StartsLead(QuestEntry entry, string dialogue) =>
         entry.Group is QuestGroup.Storylines or QuestGroup.Factions

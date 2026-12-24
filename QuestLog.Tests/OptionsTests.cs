@@ -5,6 +5,15 @@ namespace QuestLog.Tests;
 public class OptionsTests
 {
     [Fact]
+    public void HideWorldButtonKeepsShortcut()
+    {
+        Assert.True(new SettingsPage().ToOptions().ShowWorldButton);
+        var options = new SettingsPage { ShowWorldButton = false }.ToOptions();
+        Assert.False(options.ShowWorldButton);
+        Assert.NotNull(options.Hotkey);
+    }
+
+    [Fact]
     public void DefaultsAndGroups()
     {
         var o = new QuestLog.Options { Groups = ["Bounties"] };

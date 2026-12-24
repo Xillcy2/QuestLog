@@ -20,10 +20,21 @@ static class RewardLines
         try
         {
             if (CatalogStore.Current is not { } cat || Hooks.ConversationRoot!.GetValue(c) is not DialogueNode root
-                || !cat.Dialogues.TryGetValue(root.StringId, out var info) || !info.RewardLines.Contains(line.StringId)
                 || Hooks.ConversationNpc!.GetValue(c) is not CharacterId npc || Hooks.ConversationPlayer!.GetValue(c) is not CharacterId player)
                 return;
-            if (Giver(world, cat, npc) is { } giver && Counts(cat, giver, root.StringId, line.StringId, IsPlayer(world, player)))
+            if (!IsPlayer(world, player)) return;
+            var owner = Giver(world, cat, npc);
+            if (cat.Offers.TryGetValue(root.StringId, out var offer))
+            {
+                var entries = owner is null ? [] : cat.BySubject.GetValueOrDefault(owner, [])
+                    .Where(e => HeardLines.StartsLead(e, root.StringId)).ToArray();
+                bool start = offer.Starts.Contains(line.StringId);
+                if (entries.Length == 0)
+                    Inbox.Note(HeardLines.NoteKey(world, npc, root), "", start, offer.Rewards.Contains(line.StringId));
+                else if (start)
+                    foreach (var entry in entries) Inbox.Pursue(entry.Id);
+            }
+            if (owner is { } giver && Counts(cat, giver, root.StringId, line.StringId, true))
                 Inbox.Rewarded(giver, root.StringId);
         }
         catch (Exception e) { QuestLogMod.Context?.LogError($"reward lines: {e.Message}"); }

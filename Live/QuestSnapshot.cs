@@ -110,6 +110,7 @@ public sealed class QuestSnapshot
 
     internal IReadOnlyDictionary<string, int> ChallengeProgress { get; init; } = new Dictionary<string, int>();
     internal IReadOnlySet<string> ChallengePaid { get; init; } = new HashSet<string>();
+    internal System.Collections.Concurrent.ConcurrentDictionary<string, (string Id, string Title, string Objective, string Details)[]>? Tasks { get; set; }
     internal IReadOnlySet<string> Learned { get; init; } = new HashSet<string>();
     internal IReadOnlySet<string> Pursued { get; init; } = new HashSet<string>();
     internal IReadOnlySet<string> Started { get; init; } = new HashSet<string>();

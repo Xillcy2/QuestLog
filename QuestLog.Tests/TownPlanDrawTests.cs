@@ -49,6 +49,19 @@ public class TownPlanDrawTests
     }
 
     [Fact]
+    public void TheMeitouMapGetsADarkSheetUnderThePlan()
+    {
+        var (controls, bounds) = Map(10);
+        TownPlan.Draw(controls, 0, Viewport, bounds, [Town()], 1, 1, native: true);
+        Assert.Equal("questlog-plan-sheet", controls[1].Name);
+        Assert.Equal(Viewport, controls[1].Bounds);
+        Assert.False(controls[1].Pickable);
+        var (faithful, _) = Map(10);
+        TownPlan.Draw(faithful, 0, Viewport, bounds, [Town()], 1, 1);
+        Assert.DoesNotContain(faithful, c => c.Name == "questlog-plan-sheet");
+    }
+
+    [Fact]
     public void ShapesGoUnderTheGamesMarkersWhichFade()
     {
         var (controls, bounds) = Map(10);
@@ -58,54 +71,51 @@ public class TownPlanDrawTests
         int icon = controls.FindIndex(c => c.Name == "map-town-7");
         Assert.All(controls.Skip(icon + 1).Take(controls.Count - icon - 2), c => Assert.DoesNotContain("questlog-plan-", c.Name));
         Assert.Equal("MapZoomInButton", controls[^1].Name);
-        Assert.Equal("1 1 1 0.25", controls[icon].Properties["Colour"]);               // the game's town icon fades
+        Assert.Equal("1 1 1 0", controls[icon].Properties["Colour"]);               // the game's town icon fades
         Assert.Equal("0.55 0.55 0.55 1", controls[0].Properties["Colour"]);            // the painted map darkens
         var bar = controls.Single(c => c.Name == "questlog-plan-bar");
         float perUnit = bounds.Width / (2 * MapGeometry.Extent);
         Assert.Equal(200 * perUnit, bar.Bounds.Width, 2);
         Assert.Equal(500, bar.Bounds.X + bar.Bounds.Width / 2, 1);
         Assert.Equal("0.5", bar.Properties["ImageAngle"]);
-        Assert.Equal(TownPlan.Picture, bar.Properties["ImageTexture"]);
+        Assert.Equal("QuestLogMap-roof-x.png", bar.Properties["ImageTexture"]);              // the ridge runs along the longer side
         Assert.Equal("Bar\nBuilding:\tSmall Shack", bar.Properties[UiTooltips.Data]);
         Assert.Contains(controls, c => c.Name == "questlog-plan-bar-edge");
         Assert.False(controls.Single(c => c.Name == "questlog-plan-w").Pickable);          // walls take no hover
-        Assert.Contains(controls, c => c.Type == "TextBox" && c.Caption == "Gate");
+        Assert.Equal("QuestLogMap-bar.png", controls.Single(c => c.Name == "questlog-plan-bar-badge").Properties["ImageTexture"]);
+        Assert.Equal("QuestLogMap-gate.png", controls.Single(c => c.Name == "questlog-plan-g-badge").Properties["ImageTexture"]);
+        Assert.True(controls.FindLastIndex(c => c.Name.EndsWith("-shadow", StringComparison.Ordinal)) < controls.FindIndex(c => c.Name == "questlog-plan-w"));
     }
 
     [Fact]
-    public void ARuinedGateHasNoGateLabel()
+    public void ARuinedGateHasNoBadge()
     {
         var (controls, bounds) = Map(10);
         var ruined = new PlanTown(7, new(-100, -100), new(400, 100),
             [new("g", PlanKind.Gate, BuildingRole.None, "Defensive Gate IV", new(new(300, 0), new(150, 60), 0), true)]);
         TownPlan.Draw(controls, 0, Viewport, bounds, [ruined], 1, 1);
-        Assert.DoesNotContain(controls, c => c.Caption == "Gate");
+        Assert.DoesNotContain(controls, c => c.Name.EndsWith("-badge", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void AGateLabelReadsOnItsGate()
+    public void EveryPictureIsInTheModFolder()
     {
-        // A big gate on screen (Stack's are ~460 x 260 units: ~95 x 55 px at 10 x): the label sits inside it in dark text, as in the mockups.
-        var (controls, bounds) = Map(10);
-        var big = new PlanTown(7, new(-300, -300), new(300, 300),
-            [new("g", PlanKind.Gate, BuildingRole.None, "Defensive Gate IV", new(new(0, 0), new(460, 260), 0.4f), false)]);
-        TownPlan.Draw(controls, 0, Viewport, bounds, [big], 1, 1);
-        var inside = controls.Single(c => c.Name == "questlog-plan-g-label");
-        Assert.True(inside.TextColour!.Value.X < 0.3f);                                   // dark on the white gate
-        Assert.DoesNotContain(controls, c => c.Name == "questlog-plan-g-label-shadow");
-        Assert.InRange(inside.Bounds.Y + inside.Bounds.Height / 2, 399, 401);             // centred on the gate
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "QuestLog.mod"))) folder = folder.Parent;
+        Assert.NotNull(folder);
+        Assert.Equal(16, TownPlan.Pictures.Distinct().Count());
+        Assert.All(TownPlan.Pictures, p => Assert.True(File.Exists(Path.Combine(folder.FullName, p)), p));
+    }
 
-        // A small gate (150 x 60 units: ~31 x 12 px): the label goes above it in white with the game's black shadow, off the white box.
-        (controls, bounds) = Map(10);
-        var small = new PlanTown(7, new(-100, -100), new(100, 100),
-            [new("g", PlanKind.Gate, BuildingRole.None, "Defensive Gate IV", new(new(0, 0), new(150, 60), 0.4f), false)]);
-        TownPlan.Draw(controls, 0, Viewport, bounds, [small], 1, 1);
-        var above = controls.Single(c => c.Name == "questlog-plan-g-label");
-        var gate = controls.Single(c => c.Name == "questlog-plan-g");
-        float halfHeight = gate.Bounds.Width / 2 * MathF.Abs(MathF.Sin(0.4f)) + gate.Bounds.Height / 2 * MathF.Abs(MathF.Cos(0.4f));
-        Assert.True(above.TextColour!.Value.X > 0.9f);
-        Assert.Contains(controls, c => c.Name == "questlog-plan-g-label-shadow");
-        Assert.True(above.Bounds.Y + above.Bounds.Height <= 400 - halfHeight);           // wholly above the turned gate
+    [Fact]
+    public void ABadgeNeverCoversAnother()
+    {
+        var (controls, bounds) = Map(10);
+        var town = new PlanTown(7, new(-300, -300), new(300, 300), [
+            new("a", PlanKind.House, BuildingRole.Bar, "Small Shack", new(new(0, 0), new(150, 120), 0), false),
+            new("b", PlanKind.House, BuildingRole.Food, "Small Shack", new(new(20, 0), new(140, 110), 0), false)]);
+        TownPlan.Draw(controls, 0, Viewport, bounds, [town], 1, 1);
+        Assert.Equal("questlog-plan-a-badge", Assert.Single(controls, c => c.Name.EndsWith("-badge", StringComparison.Ordinal)).Name);
     }
 
     [Fact]

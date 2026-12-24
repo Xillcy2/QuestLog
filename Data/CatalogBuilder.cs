@@ -94,6 +94,7 @@ public static class CatalogBuilder
         CharacterFacts FactsOf(string c) => characters.TryGetValue(c, out var p) ? p : characters[c] = new CharacterFacts();
         // What the steps rules need of each dialogue (Live.Steps): whether it starts locked, its reward lines, and the other dialogues that lock it.
         var dialogueInfo = new Dictionary<string, DialogueInfo>(StringComparer.Ordinal);
+        var offers = new Dictionary<string, OfferDialogue>(StringComparer.Ordinal);
         var lockedBy = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
 
         foreach (var root in d.OfType("DIALOGUE"))
@@ -114,6 +115,9 @@ public static class CatalogBuilder
                 if (!lockedBy.TryGetValue(target, out var lockers)) lockedBy[target] = lockers = new(StringComparer.Ordinal);
                 lockers.Add(root.Id);
             }
+            if (OfferDialogue.Relevant(classified))
+                offers[root.Id] = new(nodes.Zip(classified.Facts).Where(x => OfferDialogue.StartsWork(x.Second))
+                    .Select(x => x.First.Id).ToHashSet(StringComparer.Ordinal), dialogueInfo[root.Id].RewardLines);
             var categories = Classifier.ForCharacter(d, nodes, classified);
             // Nothing a player would note. A dialogue with world-state gates and nothing else is kept: its gates mark a storyline's steps.
             if (categories.Count == 0) continue;
@@ -272,7 +276,7 @@ public static class CatalogBuilder
         var targetNames = entries.SelectMany(e => e.Targets).Distinct(StringComparer.Ordinal)
             .ToDictionary(t => t, t => d.Find(t) is { } r ? DisplayName(r, d, own) : RecordNames.Clean(d.NameOf(t)), StringComparer.Ordinal);
         return new Catalog(entries, townNames, personalUniques, bountyUniques, own.BaseTowns, infos, giverDialogues, targetNames,
-            QuestContinuations.Find(d, own, entries, NpcIsDead));
+            QuestContinuations.Find(d, own, entries, NpcIsDead)) { Offers = offers };
     }
 
     /// <summary>

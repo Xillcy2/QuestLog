@@ -33,6 +33,7 @@ static class TownPlanPart
     {
         h.Patch(Hooks.MapScaleAt, prefix: new HarmonyMethod(typeof(TownPlanPart), nameof(Step)));
         h.Patch(Hooks.AddMapContent, postfix: new HarmonyMethod(typeof(TownPlanPart), nameof(After)) { priority = Priority.High });
+        h.Patch(Hooks.BuildNativeMarkers, postfix: new HarmonyMethod(typeof(TownPlanPart), nameof(AfterNative)) { priority = Priority.High });
     }
 
     /// <summary>
@@ -44,10 +45,10 @@ static class TownPlanPart
         {
             if (TownShapes.FindInstall(c.Folder) is not { } install) { failed = true; c.LogError("town plan off (Kenshi folder not found)"); return; }
             // The game's painter throws on a picture it cannot find (UiPainter.LoadTexture), which would break the whole map: no picture, no plan.
-            if (!File.Exists(Path.Combine(c.Folder, TownPlan.Picture)))
+            if (TownPlan.Pictures.FirstOrDefault(p => !File.Exists(Path.Combine(c.Folder, p))) is { } missing)
             {
                 failed = true;
-                c.LogError($"town plan off ({TownPlan.Picture} missing from the mod folder)");
+                c.LogError($"town plan off ({missing} missing from the mod folder)");
                 return;
             }
             _ = TownShapes.Start(install, c.Population, c.Log, c.LogError);
@@ -97,7 +98,18 @@ static class TownPlanPart
 
     static void After(object __instance, string id, List<UiControl> controls)
     {
-        if (id != "overview" || !Parts.Plan) return;
+        if (id == "overview") Show(__instance, controls, native: false);
+    }
+
+    /// <summary>
+    /// The Meitou UI's map: the same marker list, drawn by the game's own map tab. The game sets its zoom limit in this call and reads the wheel after
+    /// it, so the limit raised here holds for this frame's zoom step.
+    /// </summary>
+    static void AfterNative(object __instance, List<UiControl> __result) => Show(__instance, __result, native: true);
+
+    static void Show(object __instance, List<UiControl> controls, bool native)
+    {
+        if (!Parts.Plan) return;
         if (failed) { PullBack(__instance, controls); return; }
         try
         {
@@ -124,9 +136,9 @@ static class TownPlanPart
                     && TownPlanTowns.Get(i, site.Buildings, snapshot.Ruins) is { } town)
                     towns.Add(town);
             }
-            drawn = TownPlan.Draw(controls, image, viewport, bounds, towns, fade, ui);
+            drawn = TownPlan.Draw(controls, image, viewport, bounds, towns, fade, ui, native);
             TownPlan.DrawPeople(controls, viewport, bounds, People(__instance, snapshot), fade, ui);
-            TownPlan.DrawLegend(controls, viewport, drawn, fade, ui);
+            TownPlan.DrawLegend(controls, viewport, drawn, fade, ui, native);
         }
         catch (Exception e) { Fail(e); }
     }

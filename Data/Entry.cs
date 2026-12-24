@@ -132,6 +132,7 @@ public sealed class Catalog
     public int BountyUniques { get; }
     /// <summary>The dialogues of the tasks of <see cref="GiverDialogues"/>, by DIALOGUE id.</summary>
     public IReadOnlyDictionary<string, DialogueInfo> Dialogues { get; }
+    internal IReadOnlyDictionary<string, OfferDialogue> Offers { get; init; } = new Dictionary<string, OfferDialogue>();
     /// <summary>Unique characters whose entries have tasks -> their tasks' dialogues. The tracker copies these characters' locks of them.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> GiverDialogues { get; }
     /// <summary>Every person a storyline wants carried in (record id) -> their name as the player reads it.</summary>
