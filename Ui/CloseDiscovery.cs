@@ -3,13 +3,14 @@ using System.Reflection.Emit;
 using HarmonyLib;
 using Meitou.Data.Gameplay;
 using Meitou.Simulation;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 namespace QuestLog.Ui;
 
 /// <summary>
 /// Places are found up close (the "Discover places" setting). The game, as Kenshi does, puts a place on the map once one of the player's characters
 /// is within 1.7 km of a town's middle, 850 m of most other places and 425 m of ruins and nests, and it counts the camera as one more character up to
-/// 225 m from the nearest of them (PopulationSystem.Discover, DiscoverRangeOf, AddFocusViewer). So a squad starting in The Hub "discovered" seven
+/// 225 m from the nearest of them (PopulationSystem.Discover, DiscoverRangeOf, AddFocusViewers). So a squad starting in The Hub "discovered" seven
 /// places around it on its first second, and maps whose places those were turned done. With the setting at a distance, a place is found when a
 /// character comes within that distance of its edge (its radius, TownData.Radius: a town 250 m, a village 94 m, ruins 88 m, most others 125 m),
 /// never farther than the game would find it, and the camera does not count. Coming within 40 m of a place's middle explores it, as before; what was
@@ -22,7 +23,7 @@ static class CloseDiscovery
     /// <summary>A wild nest's radius: TownData.Radius of a type-Nest town (the nests' check passes only the type, never the nest's record).</summary>
     const float NestRadius = 1250;
     static Func<TownType, float>? gameRange;
-    static Action<PopulationSystem, World>? gameFocus;
+    static Action<PopulationSystem, World, PlayerFaction>? gameFocus;
 
     static readonly MethodInfo TownRangeMethod = AccessTools.Method(typeof(CloseDiscovery), nameof(TownRange));
     static readonly MethodInfo NestRangeMethod = AccessTools.Method(typeof(CloseDiscovery), nameof(NestRange));
@@ -40,16 +41,16 @@ static class CloseDiscovery
     /// <summary>A wild nest's range (in place of <c>DiscoverRangeOf(TownType.Nest)</c>).</summary>
     internal static float NestRange(TownType type) => Range(gameRange!(type), NestRadius, Options.Current.DiscoverWithin);
 
-    /// <summary>The camera as a viewer (in place of <c>AddFocusViewer(world)</c>): only when places are found as Kenshi does.</summary>
-    internal static void FocusViewer(PopulationSystem population, World world)
+    /// <summary>The camera as a viewer (in place of <c>AddFocusViewers(world, player)</c>): only when places are found as Kenshi does.</summary>
+    internal static void FocusViewer(PopulationSystem population, World world, PlayerFaction player)
     {
-        if (Options.Current.DiscoverWithin < 0) gameFocus!(population, world);
+        if (Options.Current.DiscoverWithin < 0) gameFocus!(population, world, player);
     }
 
     internal static void Install(Harmony harmony)
     {
         gameRange = AccessTools.MethodDelegate<Func<TownType, float>>(Hooks.DiscoverRangeOf!);
-        gameFocus = AccessTools.MethodDelegate<Action<PopulationSystem, World>>(Hooks.AddFocusViewer!);
+        gameFocus = AccessTools.MethodDelegate<Action<PopulationSystem, World, PlayerFaction>>(Hooks.AddFocusViewers!);
         // All three bodies are checked first, so the rule is never half on: one town range, one nest range and one camera call between them.
         int towns = 0, nests = 0, cameras = 0;
         foreach (var method in Methods)
@@ -104,7 +105,7 @@ static class CloseDiscovery
                 }
                 code[i].opcode = OpCodes.Call;
             }
-            else if (code[i].Calls(Hooks.AddFocusViewer!))
+            else if (code[i].Calls(Hooks.AddFocusViewers!))
             {
                 code[i].opcode = OpCodes.Call;
                 code[i].operand = FocusMethod;

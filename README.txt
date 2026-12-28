@@ -1,3 +1,8 @@
+Quest Log 2.7.1 for Meitou 0.53.0
+The map pins and the town map work again in the Meitou UI, and places are found up close again. Meitou 0.53.0 changed how its
+world map is drawn and how it looks for places near you, so all three had switched off.
+The QUESTS tab is back in the map window: Meitou's own new Plots tab had taken its page.
+
 Quest Log 2.7.0 for Meitou 0.47.0
 The town map is back in the Meitou UI: keep zooming in on the world map and towns you've found open up into plans, with
 their buildings, gates and the people moving about. It had only been working in the Faithful UI.

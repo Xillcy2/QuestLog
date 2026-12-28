@@ -33,7 +33,8 @@ static class TownPlanPart
     {
         h.Patch(Hooks.MapScaleAt, prefix: new HarmonyMethod(typeof(TownPlanPart), nameof(Step)));
         h.Patch(Hooks.AddMapContent, postfix: new HarmonyMethod(typeof(TownPlanPart), nameof(After)) { priority = Priority.High });
-        h.Patch(Hooks.BuildNativeMarkers, postfix: new HarmonyMethod(typeof(TownPlanPart), nameof(AfterNative)) { priority = Priority.High });
+        NativeMap.Prepare();
+        h.Patch(Hooks.BuildNativeFrame, postfix: new HarmonyMethod(typeof(TownPlanPart), nameof(AfterNative)) { priority = Priority.High });
     }
 
     /// <summary>
@@ -102,10 +103,11 @@ static class TownPlanPart
     }
 
     /// <summary>
-    /// The Meitou UI's map: the same marker list, drawn by the game's own map tab. The game sets its zoom limit in this call and reads the wheel after
+    /// The Meitou UI's map: the same shapes, handed to the game's own map tab (<see cref="NativeMap"/>). The game sets its zoom limit in this call and reads the wheel after
     /// it, so the limit raised here holds for this frame's zoom step.
     /// </summary>
-    static void AfterNative(object __instance, List<UiControl> __result) => Show(__instance, __result, native: true);
+    static void AfterNative(object __instance, UiRect viewport, ref UiRect imageBounds, object icons, object labels) =>
+        NativeMap.Draw(viewport, imageBounds, icons, labels, controls => Show(__instance, controls, native: true), Fail);
 
     static void Show(object __instance, List<UiControl> controls, bool native)
     {

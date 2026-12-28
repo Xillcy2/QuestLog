@@ -26,11 +26,11 @@ static class Parts
         new("hotkey", [("UiKey", Hooks.UiKey), ("UiEditing", Hooks.UiEditing), ("UiVisible", Hooks.UiVisible), ("TitleOpen", Hooks.TitleOpen),
             ("ReservedKeys", Hooks.ReservedKeys), ("GameHotkeys.IsHotkey", Hooks.IsHotkey), .. PartLink(Hooks.IsHotkey)], Ui.Hotkey.Install,
             v => Hotkey = v),
-        new("map pins", [("AddMapContent", Hooks.AddMapContent), ("BuildNativeMarkers", Hooks.BuildNativeMarkers),
+        new("map pins", [("AddMapContent", Hooks.AddMapContent), ("BuildNativeFrame", Hooks.BuildNativeFrame), .. NativeMap.Needs(),
             ("WorldMap._mapView", Hooks.MapView), ("WorldMap.MapShown", Hooks.MapShown),
             ("LoadUi", Hooks.LoadUi), ("UiScale", Hooks.UiScale), ("session", Hooks.Session), ("drawn positions", Hooks.DrawnPosition),
             .. PlayerLink(Hooks.AddMapContent)], MapPins.Install, v => Map = v),
-        new("town plan", [("AddMapContent", Hooks.AddMapContent), ("BuildNativeMarkers", Hooks.BuildNativeMarkers),
+        new("town plan", [("AddMapContent", Hooks.AddMapContent), ("BuildNativeFrame", Hooks.BuildNativeFrame), .. NativeMap.Needs(),
             ("MapScaleAt", Hooks.MapScaleAt), ("MapScale", Hooks.MapScale),
             ("WorldMap._mapView", Hooks.MapView), ("MapTowns", Hooks.MapTowns), ("UiScale", Hooks.UiScale), ("session", Hooks.Session),
             ("drawn positions", Hooks.DrawnPosition), .. PlayerLink(Hooks.AddMapContent)], TownPlanPart.Install, v => Plan = v),
@@ -49,7 +49,7 @@ static class Parts
         // A game rule, not a display: places are found up close (the "Discover places" setting). Off: the game finds them as Kenshi does.
         new("close discovery", [("PopulationSystem.GatherViewers", Hooks.GatherViewers), ("PopulationSystem.DiscoverTowns", Hooks.DiscoverTowns),
             ("PopulationSystem.DiscoverNests", Hooks.DiscoverNests), ("PopulationSystem.DiscoverRangeOf", Hooks.DiscoverRangeOf),
-            ("PopulationSystem.AddFocusViewer", Hooks.AddFocusViewer)], CloseDiscovery.Install, v => Discovery = v),
+            ("PopulationSystem.AddFocusViewers", Hooks.AddFocusViewers)], CloseDiscovery.Install, v => Discovery = v),
     ];
 
     /// <summary>

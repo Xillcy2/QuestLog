@@ -37,7 +37,7 @@ if (command == "hooks")
     }
     // Both map screens (the original's and the Meitou UI's) must carry the town plan ahead of the pins: a plan on only one of them vanished unseen
     // from the Meitou UI between 2.6.4 and 2.6.9, with every member still found.
-    foreach (var (screen, method) in new[] { ("Faithful map", QuestLog.Ui.Hooks.AddMapContent), ("Meitou map", QuestLog.Ui.Hooks.BuildNativeMarkers) })
+    foreach (var (screen, method) in new[] { ("Faithful map", QuestLog.Ui.Hooks.AddMapContent), ("Meitou map", QuestLog.Ui.Hooks.BuildNativeFrame) })
     {
         var after = method is null ? [] : (HarmonyLib.Harmony.GetPatchInfo(method)?.Postfixes ?? []).OrderByDescending(p => p.priority)
             .Select(p => p.PatchMethod.DeclaringType!.Name).ToArray();

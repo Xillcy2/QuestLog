@@ -32,7 +32,7 @@ static class QuestsTab
             if (Hooks.Screens!.GetValue(__instance) is not MyGuiScreenHost host
                 || Hooks.Resources!.GetValue(__instance) is not MyGuiResources resources) return;
             Hooks.Ui = __instance; Hooks.Host = host;
-            GameTabs.AddNow(__instance);                     // the game's own Clan and Market tabs first: they keep their numbers (Meitou 0.28)
+            GameTabs.AddNow(__instance);                     // the game's own Clan, Market and Plots tabs first: they keep their numbers (Meitou 0.28)
             var overview = host.Layout("overview");
             var tab = TabLayout.Expanded(TabLayout.LoadTab(Path.Combine(folder, "QuestsTab.layout")), resources, overview.Version);
             var layout = TabLayout.WithTab(overview, tab, out int index);

@@ -38,7 +38,7 @@ public class CloseDiscoveryTests
         Assert.NotNull(Hooks.DiscoverTowns);
         Assert.NotNull(Hooks.DiscoverNests);
         Assert.NotNull(Hooks.DiscoverRangeOf);
-        Assert.NotNull(Hooks.AddFocusViewer);
+        Assert.NotNull(Hooks.AddFocusViewers);
         var patched = new List<CodeInstruction>();
         foreach (var method in CloseDiscovery.Methods)      // Meitou 0.28: the camera in GatherViewers, the ranges in DiscoverTowns and DiscoverNests
         {
@@ -51,7 +51,7 @@ public class CloseDiscoveryTests
         Assert.Equal(1, patched.Count(i => i.Calls(M(nameof(CloseDiscovery.TownRange)))));
         Assert.Equal(1, patched.Count(i => i.Calls(M(nameof(CloseDiscovery.NestRange)))));
         Assert.Equal(1, patched.Count(i => i.Calls(M(nameof(CloseDiscovery.FocusViewer)))));
-        Assert.DoesNotContain(patched, i => i.Calls(Hooks.DiscoverRangeOf!) || i.Calls(Hooks.AddFocusViewer!));
+        Assert.DoesNotContain(patched, i => i.Calls(Hooks.DiscoverRangeOf!) || i.Calls(Hooks.AddFocusViewers!));
         // The town's range now takes the town itself: the call right after the site's Town.
         int town = patched.FindIndex(i => i.Calls(M(nameof(CloseDiscovery.TownRange))));
         var getTown = AccessTools.PropertyGetter(typeof(Meitou.Simulation.Population.TownSite), "Town");

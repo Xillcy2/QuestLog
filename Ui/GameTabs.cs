@@ -4,14 +4,14 @@ namespace QuestLog.Ui;
 
 /// <summary>
 /// The Overview tabs the game itself appends to <c>TabsMain</c> (Meitou 0.28: Clan at index 7, Market at 8, constants in the game's ClanTab and
-/// MarketTab; each added by its own <c>AddTab</c> the first time the Overview is bound). The QUESTS tab goes after them: added before them, it would
+/// MarketTab, and Plots at 9 in PlotsTab; each added by its own <c>AddTab</c> the first time the Overview is bound). The QUESTS tab goes after them: added before them, it would
 /// take the Clan tab's number, and the game would show, hide and leave the Clan tab by that number. So at LoadUi the game's own AddTab is called first
 /// (it does nothing when the tab is there already), and the QUESTS tab is refused a number the game owns.
 /// </summary>
 static class GameTabs
 {
     const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-    static readonly string[] Owners = ["ClanTab", "MarketTab"];
+    static readonly string[] Owners = ["ClanTab", "MarketTab", "PlotsTab"];
 
     /// <summary>Lets the game append its own Overview tabs to <paramref name="player"/>'s layout now (the interface: PlayerInterface).</summary>
     internal static void AddNow(object player)

@@ -86,11 +86,13 @@ static class MapPins
 
     internal static void Install(Harmony h)
     {
-        h.Patch(Hooks.BuildNativeMarkers, postfix: new HarmonyMethod(typeof(MapPins), nameof(AfterNative)));
+        NativeMap.Prepare();
+        h.Patch(Hooks.BuildNativeFrame, postfix: new HarmonyMethod(typeof(MapPins), nameof(AfterNative)));
         h.Patch(Hooks.AddMapContent, postfix: new HarmonyMethod(typeof(MapPins), nameof(After)));
     }
 
-    static void AfterNative(object __instance, List<UiControl> __result) => After(__instance, "overview", __result);
+    static void AfterNative(object __instance, UiRect viewport, ref UiRect imageBounds, object icons, object labels) =>
+        NativeMap.Draw(viewport, imageBounds, icons, labels, controls => After(__instance, "overview", controls), e => QuestLogMod.Context?.LogError($"map pins: {e.Message}"));
 
     internal static QuestEntry? FocusEntry(Catalog cat, QuestSnapshot snap, QuestEntry entry, SpoilerMode mode,
         IReadOnlySet<string> pinned, IReadOnlySet<string> marked)

@@ -23,10 +23,11 @@ static class Hooks
     internal static Type? Interface, Dialogue, Conversation;
     internal static FieldInfo? Screens, Resources, MapView, MapShown, ConversationText, ConversationNpc, ConversationRoot, ConversationPlayer,
         DrawnPosition, Shown;
-    internal static MethodInfo? LoadUi, Bind, AddMapContent, BuildNativeMarkers, AddInventorySummary, UiKey, Highlight, Say, SayAsBubble, MarkUsed, MapScaleAt, IsHotkey;
+    internal static MethodInfo? LoadUi, Bind, AddMapContent, BuildNativeFrame, AddInventorySummary, UiKey, Highlight, Say, SayAsBubble, MarkUsed, MapScaleAt, IsHotkey;
     /// <summary>PopulationSystem's town discovery (all private). Since Meitou 0.28 it runs per player faction: GatherViewers (where its characters
-    /// stand, and the camera for the first player's), DiscoverTowns and DiscoverNests; then the range per place type and the camera viewer.</summary>
-    internal static MethodInfo? GatherViewers, DiscoverTowns, DiscoverNests, DiscoverRangeOf, AddFocusViewer;
+    /// stand, and the cameras that count for it), DiscoverTowns and DiscoverNests; then the range per place type and the camera viewers
+    /// (AddFocusViewers since 0.53).</summary>
+    internal static MethodInfo? GatherViewers, DiscoverTowns, DiscoverNests, DiscoverRangeOf, AddFocusViewers;
     /// <summary>Internal <c>PlayerInterface.Session</c>: a <c>ClientSession</c> property since Meitou 0.28 (a local game's WorldSession; a
     /// multiplayer client's replica has no world, and the parts that read one stay quiet there).</summary>
     internal static PropertyInfo? Session;
@@ -43,7 +44,7 @@ static class Hooks
         DiscoverTowns = AccessTools.Method(typeof(PopulationSystem), "DiscoverTowns", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
         DiscoverNests = AccessTools.Method(typeof(PopulationSystem), "DiscoverNests", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
         DiscoverRangeOf = AccessTools.Method(typeof(PopulationSystem), "DiscoverRangeOf", [typeof(TownType)]);
-        AddFocusViewer = AccessTools.Method(typeof(PopulationSystem), "AddFocusViewer", [typeof(World)]);
+        AddFocusViewers = AccessTools.Method(typeof(PopulationSystem), "AddFocusViewers", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
         Dialogue = typeof(DialogueSystem);
         Conversation = AccessTools.Inner(Dialogue, "Conversation");
         if (Interface is not null)
@@ -63,8 +64,9 @@ static class Hooks
             MapView = map is null ? null : AccessTools.Field(map, "_mapView");
             MapShown = map is null ? null : AccessTools.Field(map, "MapShown");
             AddMapContent = map is null ? null : AccessTools.Method(map, "AddMapContent");
-            // The Meitou UI's own map tab builds its markers here and never calls AddMapContent: everything drawn on the map goes on both.
-            BuildNativeMarkers = map is null ? null : AccessTools.Method(map, "BuildNativeMarkers", [typeof(UiRect), typeof(UiRect).MakeByRefType()]);
+            // The Meitou UI's own map tab builds its icons and labels here (0.53) and never calls AddMapContent: everything drawn on the map goes on
+            // both. Ours reach its two lists through NativeMap.
+            BuildNativeFrame = map is null ? null : AccessTools.Method(map, "BuildNativeFrame");
             UiScale = map is null ? null : AccessTools.Property(map, "UiScale");          // private float: 1 at 1080p
             MapScaleAt = map is null ? null : AccessTools.Method(map, "MapScaleAt");       // private (Vector2 p, float scale): the wheel and the zoom buttons
             MapScale = map is null ? null : AccessTools.Property(map, "MapScale");         // private float: screen px per canvas px now
