@@ -25,9 +25,9 @@ static class Hooks
         DrawnPosition, Shown;
     internal static MethodInfo? LoadUi, Bind, AddMapContent, BuildNativeFrame, AddInventorySummary, UiKey, Highlight, Say, SayAsBubble, MarkUsed, MapScaleAt, IsHotkey;
     /// <summary>PopulationSystem's town discovery (all private). Since Meitou 0.28 it runs per player faction: GatherViewers (where its characters
-    /// stand, and the cameras that count for it), DiscoverTowns and DiscoverNests; then the range per place type and the camera viewers
+    /// stand, and the cameras that count for it), DiscoverSite (one town) and DiscoverNest (one nest; both since 0.57); then the range per place type and the camera viewers
     /// (AddFocusViewers since 0.53).</summary>
-    internal static MethodInfo? GatherViewers, DiscoverTowns, DiscoverNests, DiscoverRangeOf, AddFocusViewers;
+    internal static MethodInfo? GatherViewers, DiscoverSite, DiscoverNest, DiscoverRangeOf, AddFocusViewers;
     /// <summary>Internal <c>PlayerInterface.Session</c>: a <c>ClientSession</c> property since Meitou 0.28 (a local game's WorldSession; a
     /// multiplayer client's replica has no world, and the parts that read one stay quiet there).</summary>
     internal static PropertyInfo? Session;
@@ -41,8 +41,8 @@ static class Hooks
     {
         Interface = typeof(MyGuiScreenHost).Assembly.GetType("Meitou.Game.PlayerInterface");      // internal, in MeitouClient.dll
         GatherViewers = AccessTools.Method(typeof(PopulationSystem), "GatherViewers", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
-        DiscoverTowns = AccessTools.Method(typeof(PopulationSystem), "DiscoverTowns", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
-        DiscoverNests = AccessTools.Method(typeof(PopulationSystem), "DiscoverNests", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
+        DiscoverSite = AccessTools.Method(typeof(PopulationSystem), "DiscoverSite", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction), typeof(TownSite)]);
+        DiscoverNest = AccessTools.Method(typeof(PopulationSystem), "DiscoverNest", [typeof(Meitou.Simulation.Player.PlayerFaction), typeof(IReadOnlyList<WildSite>), typeof(int)]);
         DiscoverRangeOf = AccessTools.Method(typeof(PopulationSystem), "DiscoverRangeOf", [typeof(TownType)]);
         AddFocusViewers = AccessTools.Method(typeof(PopulationSystem), "AddFocusViewers", [typeof(World), typeof(Meitou.Simulation.Player.PlayerFaction)]);
         Dialogue = typeof(DialogueSystem);

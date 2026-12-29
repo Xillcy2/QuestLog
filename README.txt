@@ -1,3 +1,7 @@
+Quest Log 2.7.2 for Meitou 0.57.0
+The QUESTS tab shows again in the Meitou UI, and places are found up close again. Meitou 0.57.0 changed how it draws text and how it
+looks for places near you, so both had switched off.
+
 Quest Log 2.7.1 for Meitou 0.53.0
 The map pins and the town map work again in the Meitou UI, and places are found up close again. Meitou 0.53.0 changed how its
 world map is drawn and how it looks for places near you, so all three had switched off.

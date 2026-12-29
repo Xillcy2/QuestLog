@@ -1,6 +1,6 @@
 # QuestLog
 
-Source for version 2.7.1. The installable release is on Steam Workshop.
+Source for version 2.7.2. The installable release is on Steam Workshop.
 
 [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3834157981) · [GitHub source](https://github.com/Xillcy2/QuestLog)
 

@@ -35,12 +35,12 @@ public class CloseDiscoveryTests
     {
         Hooks.Find();
         Assert.NotNull(Hooks.GatherViewers);
-        Assert.NotNull(Hooks.DiscoverTowns);
-        Assert.NotNull(Hooks.DiscoverNests);
+        Assert.NotNull(Hooks.DiscoverSite);
+        Assert.NotNull(Hooks.DiscoverNest);
         Assert.NotNull(Hooks.DiscoverRangeOf);
         Assert.NotNull(Hooks.AddFocusViewers);
         var patched = new List<CodeInstruction>();
-        foreach (var method in CloseDiscovery.Methods)      // Meitou 0.28: the camera in GatherViewers, the ranges in DiscoverTowns and DiscoverNests
+        foreach (var method in CloseDiscovery.Methods)      // Meitou 0.28: the camera in GatherViewers, the ranges in DiscoverSite and DiscoverNest (0.57)
         {
             var original = PatchProcessor.GetOriginalInstructions(method);
             var one = CloseDiscovery.Transpile(original.Select(i => i.Clone())).ToList();
@@ -62,7 +62,7 @@ public class CloseDiscoveryTests
     public void ADiscoverItDoesNotKnowIsLeftAlone()
     {
         Hooks.Find();
-        var once = CloseDiscovery.Transpile(PatchProcessor.GetOriginalInstructions(Hooks.DiscoverTowns!));
+        var once = CloseDiscovery.Transpile(PatchProcessor.GetOriginalInstructions(Hooks.DiscoverSite!));
         Assert.Throws<InvalidOperationException>(() => CloseDiscovery.Transpile(once).ToList());     // nothing left to swap
     }
 }

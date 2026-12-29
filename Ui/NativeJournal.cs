@@ -30,8 +30,8 @@ static class NativeJournal
     static readonly Action<object, ulong, float> SetScroll = Bind<Action<object, ulong, float>>(Input, "SetScroll");
     static readonly Action<object, UiRect> PushClip = Bind<Action<object, UiRect>>(Renderer, "PushClip");
     static readonly Action<object> PopClip = Bind<Action<object>>(Renderer, "PopClip");
-    static readonly Func<object, string, float, float, float, Vector4, float, bool, float> Text =
-        Bind<Func<object, string, float, float, float, Vector4, float, bool, float>>(Renderer, "DrawText");
+    static readonly Func<object, string, float, float, float, Vector4, float, bool, bool, float> DrawText =      // the last one: a shadow (Meitou 0.57)
+        Bind<Func<object, string, float, float, float, Vector4, float, bool, bool, float>>(Renderer, "DrawText");
     static readonly Func<object, string, float, float, float, bool, string> Fit =
         Bind<Func<object, string, float, float, float, bool, string>>(Renderer, "FitText");
     static readonly Func<object, string, float, float, IReadOnlyList<string>> Wrap =
@@ -39,6 +39,9 @@ static class NativeJournal
     static readonly Regex ColourCodes = new(@"##|#[0-9A-Fa-f]{6}", RegexOptions.Compiled);
     static readonly string[] Pages = ["Active Quests", "Encyclopedia", "History"];
     const ulong ListId = 0x514C4F470100UL, DetailsId = 0x514C4F470200UL;
+
+    static void Text(object renderer, string text, float x, float y, float size, Vector4 colour, float spacing, bool uppercase) =>
+        DrawText(renderer, text, x, y, size, colour, spacing, uppercase, false);
 
     internal static void Validate() => _ = GetTokens;
 
